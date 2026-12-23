@@ -1,11 +1,11 @@
 /* Colores de las gráficas, comprobados para daltonismo en claro y oscuro. Lo demás sale de app/ui/tema.ts. */
 :root {
   --prod: #3c57a6; --venta: #1a9fd4; --especial: #c77700; --barra: #2f4590; --barra-activa: #4660b4;
-  --tarjeta: #fff; --rejilla: #e6eaf4; --suave: #525b78; --tinta: #141b33; --fondo-mes: #e4eafc; --fondo-resumen: #f6f8fd;
+  --tarjeta: #fff; --rejilla: #e6eaf4; --suave: #525b78; --tinta: #141b33; --fondo-mes: #e4eafc; --fondo-resumen: #f6f8fd; --fondo-falta: #fff5dc; --borde-falta: #c98a1b;
   --venta-claro: color-mix(in oklab, var(--venta) 48%, var(--tarjeta)); --prod-claro: color-mix(in oklab, var(--prod) 50%, var(--tarjeta));
 }
 @media (prefers-color-scheme: dark) {
-  :root { --prod: #4c66d6; --venta: #20a9d8; --especial: #efb044; --barra: #0a1020; --barra-activa: #1f2c5a; --tarjeta: #121a30; --rejilla: #222c4a; --suave: #a9b2ce; --tinta: #e8ecfa; --fondo-mes: #1c2850; --fondo-resumen: #0f1730; }
+  :root { --prod: #4c66d6; --venta: #20a9d8; --especial: #efb044; --barra: #0a1020; --barra-activa: #1f2c5a; --tarjeta: #121a30; --rejilla: #222c4a; --suave: #a9b2ce; --tinta: #e8ecfa; --fondo-mes: #1c2850; --fondo-resumen: #0f1730; --fondo-falta: #33290f; --borde-falta: #a57a26; }
 }
 body { overflow-x: clip; }
 .graf { position: relative; }

@@ -39,6 +39,9 @@ test('lo que llega del navegador se revisa en el servidor', () => {
   assert.throws(() => leerEntrada({ ...bien, tipo: "x'; DROP TABLE meta" }), negocio('TIPO'));
   assert.throws(() => leerEntrada({ ...bien, distribuidorId: '1 OR 1=1' }), negocio('COMPRADOR'));
   assert.throws(() => leerEntrada(null), negocio('TIPO'));
+  // nada se supone: si falta el tamaño o el comprador, no se guarda
+  assert.throws(() => leerEntrada({ tipo: 'Venta', cantidad: 20, distribuidorId: null }), negocio('PESO'));
+  assert.throws(() => leerEntrada({ tipo: 'Venta', peso: 3, cantidad: 20 }), negocio('COMPRADOR'));
 });
 
 test('no se vende más de lo que hay', () => {
