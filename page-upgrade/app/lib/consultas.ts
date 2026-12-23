@@ -98,7 +98,7 @@ export async function leerMovimientos(f: FiltroMovimientos, porPagina = 10): Pro
        FROM ${tablas} WHERE ${donde}`, v),
     consulta<Record<string, string | number | null>>(
       `SELECT r.registro_id, r.fecha_correcta, r.hora, r.tipodemovimiento, r.cantidad, r.peso, d.primer_nombre, d.primer_apellido
-              ${anulacion ? ', r.creado_por, r.anulado_en, r.anulado_por, r.motivo_anulacion' : ''}
+              ${anulacion ? ', r.anulado_en, r.motivo_anulacion' : ''}
        FROM ${tablas} WHERE ${donde} ORDER BY r.registro_id DESC LIMIT ? OFFSET ?`,
       [...v, porPagina, (Math.max(1, f.pagina) - 1) * porPagina]),
   ]);
@@ -108,8 +108,7 @@ export async function leerMovimientos(f: FiltroMovimientos, porPagina = 10): Pro
       id: Number(m.registro_id), fecha: String(m.fecha_correcta ?? '').slice(0, 10), hora: String(m.hora ?? ''),
       tipo: nombreTipo(String(m.tipodemovimiento)), cantidad: Number(m.cantidad), peso: pesoDe(m.peso) ?? 3,
       comprador: claseDe(String(m.tipodemovimiento)) !== 'V' ? '' : m.primer_nombre ? `${m.primer_nombre} ${m.primer_apellido ?? ''}`.trim() : 'Tienda',
-      registro: String(m.creado_por ?? ''),
-      anulado: m.anulado_en ? `${m.motivo_anulacion ?? ''} (${m.anulado_por ?? ''})` : null,
+      anulado: m.anulado_en ? String(m.motivo_anulacion ?? '') || 'Sin motivo' : null,
     })),
   };
 }

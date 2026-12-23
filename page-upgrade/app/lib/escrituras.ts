@@ -50,16 +50,16 @@ export async function existenciaDe(cn: PoolConnection, peso: Peso): Promise<numb
   return Number(r?.n ?? 0);
 }
 
-async function insertar(cn: PoolConnection, m: { tipo: string; cantidad: number; peso: Peso; hora: string; fecha: string; distribuidorId: number | null }, usuario: string, corrige: number | null): Promise<number> {
+async function insertar(cn: PoolConnection, m: { tipo: string; cantidad: number; peso: Peso; hora: string; fecha: string; distribuidorId: number | null }, corrige: number | null): Promise<number> {
   const col = ['tipodemovimiento', 'cantidad', 'peso', 'hora', 'fecha_correcta', 'cod_distribuidor'];
   const val: (string | number | null)[] = [m.tipo, m.cantidad, `${m.peso}kg`, m.hora, m.fecha, m.distribuidorId];
-  if (await hayAnulacion()) { col.push('creado_por', 'corrige_a'); val.push(usuario, corrige); }
+  if (await hayAnulacion()) { col.push('corrige_a'); val.push(corrige); }
   const [r] = await cn.query<ResultSetHeader>(`INSERT INTO registrocompleto (${col.join(', ')}) VALUES (${col.map(() => '?').join(', ')})`, val);
   if (r.affectedRows !== 1) throw new Error('La base no guardó el movimiento');
   return r.insertId;
 }
 
-export async function registrar(x: unknown, usuario: string): Promise<{ id: number; existencia: number }> {
+export async function registrar(x: unknown): Promise<{ id: number; existencia: number }> {
   const e = leerEntrada(x);
   return enOrden(async (cn) => {
     const antes = await existenciaDe(cn, e.peso), despues = antes + (e.tipo === PRODUCCION ? e.cantidad : -e.cantidad);
@@ -69,13 +69,13 @@ export async function registrar(x: unknown, usuario: string): Promise<{ id: numb
       if (!d) throw new ErrorNegocio('COMPRADOR', 'Ese distribuidor no existe.', 404);
       if (Number(d.activo) !== 1) throw new ErrorNegocio('INACTIVO', 'Ese distribuidor está inactivo y no puede recibir ventas.', 409);
     }
-    return { id: await insertar(cn, { ...e, ...ahoraEnCaracas() }, usuario, null), existencia: despues };
+    return { id: await insertar(cn, { ...e, ...ahoraEnCaracas() }, null), existencia: despues };
   });
 }
 
 interface Guardado { tipo: string; cantidad: number; peso: Peso; hora: string; fecha: string; distribuidorId: number | null }
 
-async function anularEn(cn: PoolConnection, id: number, motivo: string, usuario: string): Promise<Guardado> {
+async function anularEn(cn: PoolConnection, id: number, motivo: string): Promise<Guardado> {
   if (!(await hayAnulacion())) throw new ErrorNegocio('FALTA_MIGRACION', 'Para anular o corregir falta aplicar SQL/2026-12-panel-nuevo.sql en la base.', 409);
   const [m] = await consulta<Record<string, string | number | null>>(
     'SELECT tipodemovimiento, cantidad, peso, hora, fecha_correcta, cod_distribuidor, anulado_en FROM registrocompleto WHERE registro_id = ? FOR UPDATE', [id], cn);
@@ -83,33 +83,33 @@ async function anularEn(cn: PoolConnection, id: number, motivo: string, usuario:
   if (m.anulado_en) throw new ErrorNegocio('YA_ANULADO', 'Ese movimiento ya estaba anulado.', 409);
   const peso = pesoDe(m.peso);
   if (!peso) throw new ErrorNegocio('PESO', 'Ese movimiento tiene un tamaño de bolsa desconocido.', 409);
-  await cn.query('UPDATE registrocompleto SET anulado_en = NOW(), anulado_por = ?, motivo_anulacion = ? WHERE registro_id = ?', [usuario, motivo, id]);
+  await cn.query('UPDATE registrocompleto SET anulado_en = NOW(), motivo_anulacion = ? WHERE registro_id = ?', [motivo, id]);
   return {
     tipo: String(m.tipodemovimiento), cantidad: Number(m.cantidad), peso, hora: String(m.hora ?? ''),
     fecha: String(m.fecha_correcta).slice(0, 10), distribuidorId: m.cod_distribuidor === null ? null : Number(m.cod_distribuidor),
   };
 }
 
-export async function anular(x: unknown, usuario: string): Promise<null> {
+export async function anular(x: unknown): Promise<null> {
   const o = objeto(x), id = entero(o.id), motivo = leerMotivo(o.motivo);
   return enOrden(async (cn) => {
     const antes = { 3: await existenciaDe(cn, 3), 6: await existenciaDe(cn, 6) };
-    await anularEn(cn, id, motivo, usuario);
+    await anularEn(cn, id, motivo);
     for (const p of PESOS) exigirExistencia(antes[p], await existenciaDe(cn, p), p);
     return null;
   });
 }
 
 /** El original queda anulado y a la vista; el corregido conserva fecha, hora y comprador. */
-export async function corregir(x: unknown, usuario: string): Promise<{ id: number }> {
+export async function corregir(x: unknown): Promise<{ id: number }> {
   const o = objeto(x), id = entero(o.id), motivo = leerMotivo(o.motivo), peso = pesoDe(o.peso), cantidad = o.cantidad;
   if (!cantidadValida(cantidad)) throw new ErrorNegocio('CANTIDAD', `La cantidad debe ser un número entero entre 1 y ${nf(MAX_CANTIDAD)}.`);
   if (peso === null) throw new ErrorNegocio('PESO', 'Elige bolsas de 3 kg o de 6 kg.');
   return enOrden(async (cn) => {
     const antes = { 3: await existenciaDe(cn, 3), 6: await existenciaDe(cn, 6) };
-    const m = await anularEn(cn, id, motivo, usuario);
+    const m = await anularEn(cn, id, motivo);
     if (m.cantidad === cantidad && m.peso === peso) throw new ErrorNegocio('IGUAL', 'La cantidad y la bolsa son las mismas que ya tenía.');
-    const nuevo = await insertar(cn, { ...m, cantidad, peso }, usuario, id);
+    const nuevo = await insertar(cn, { ...m, cantidad, peso }, id);
     for (const p of PESOS) exigirExistencia(antes[p], await existenciaDe(cn, p), p);
     return { id: nuevo };
   });

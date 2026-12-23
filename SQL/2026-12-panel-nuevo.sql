@@ -3,9 +3,7 @@
 -- El sistema anterior no sabe de anulaciones: no anular nada hasta que esté apagado.
 
 ALTER TABLE registrocompleto
-    ADD COLUMN creado_por       VARCHAR(100) NULL,
     ADD COLUMN anulado_en       DATETIME     NULL,
-    ADD COLUMN anulado_por      VARCHAR(100) NULL,
     ADD COLUMN motivo_anulacion VARCHAR(200) NULL,
     ADD COLUMN corrige_a        INT          NULL;
 

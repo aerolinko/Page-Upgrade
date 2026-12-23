@@ -36,7 +36,7 @@ async function sembrar() {
     [GENTE.map((n, i) => [10000 + i, n.split(' ')[0], '', n.split(' ')[1], '', `0414555010${i}`, '2025-08-29 10:00:00', i !== 5])]);
 
   const hoy = ahoraEnCaracas().fecha, inicio = `${sumarDias(hoy, -130).slice(0, 7)}-01`, hay = { 3: 0, 6: 0 }, filas = [];
-  const poner = (d, tipo, p, q, h, m, c = null) => { hay[p] += tipo === 'Produccion' ? q : -q; filas.push([tipo, q, `${p}Kg`, reloj(h, m), d, c, ['kmora', 'aperez', 'dlugo'][entre(0, 2)]]); };
+  const poner = (d, tipo, p, q, h, m, c = null) => { hay[p] += tipo === 'Produccion' ? q : -q; filas.push([tipo, q, `${p}Kg`, reloj(h, m), d, c]); };
   for (let d = inicio; d <= hoy; d = sumarDias(d, 1)) {
     const domingo = diaSemana(d) === 0, dia = [];
     for (const [p, tope] of [[3, 950], [6, 2500]]) if (hay[p] < tope && !domingo) dia.push([p === 3 ? 7 : 9, entre(0, 50), 'Produccion', p, Math.min(900, Math.ceil(((tope - hay[p]) * (d < sumarDias(inicio, 6) ? 1 : 0.75) + 60) / 50) * 50)]);
@@ -48,7 +48,7 @@ async function sembrar() {
     dia.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const [h, m, t, p, q, c] of dia) if (t === 'Produccion' || hay[p] >= q) poner(d, t, p, q, h, m, c);
   }
-  await correr('INSERT INTO registrocompleto (tipodemovimiento, cantidad, peso, hora, fecha_correcta, cod_distribuidor, creado_por) VALUES ?', [filas]);
+  await correr('INSERT INTO registrocompleto (tipodemovimiento, cantidad, peso, hora, fecha_correcta, cod_distribuidor) VALUES ?', [filas]);
   const [[ventas]] = await correr("SELECT SUM(cantidad) AS q, COUNT(DISTINCT fecha_correcta) AS dias FROM registrocompleto WHERE tipodemovimiento = 'Venta' AND fecha_correcta >= ?", [`${hoy.slice(0, 7)}-01`]);
   const mes = Math.round((Number(ventas.q) / Number(ventas.dias)) * 31 / 500) * 500;
   await correr("INSERT INTO meta (meta, tipo, fecha_creacion) VALUES (?, 'Venta', ?), (?, 'Venta', ?), (?, 'Venta', ?)", [mes - 1500, `${inicio} 09:00:00`, mes - 500, `${sumarDias(inicio, 62).slice(0, 7)}-01 09:00:00`, mes + 500, `${hoy.slice(0, 7)}-01 09:00:00`]);

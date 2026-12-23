@@ -84,7 +84,7 @@ function Cambiar({ que, m, cerrar, hecho }: { que: 'anular' | 'corregir'; m: Mov
           <TextField label="Cantidad correcta" value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, '').slice(0, 5))} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           <Opciones nombre="Bolsa" lleno valor={String(peso) as '3' | '6'} lista={[['3', '3 kg'], ['6', '6 kg']]} alCambiar={(v) => setPeso(v === '3' ? 3 : 6)} />
         </>}
-        <TextField label="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 200))} multiline minRows={2} helperText="Queda guardado junto con tu usuario." />
+        <TextField label="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 200))} multiline minRows={2} />
         {error && <Alert severity="error">{error}</Alert>}
       </DialogContent>
       <DialogActions sx={{ p: 2 }}><Button onClick={cerrar}>Cancelar</Button><Button variant="contained" disabled={!listo || guardando} onClick={guardar}>{guardando ? 'Guardando…' : corrige ? 'Guardar corrección' : 'Anular'}</Button></DialogActions>

@@ -22,7 +22,7 @@ export interface Distribuidor {
 }
 export interface Movimiento {
   id: number; fecha: string; hora: string; tipo: string; cantidad: number; peso: Peso;
-  comprador: string; registro: string; anulado: string | null;
+  comprador: string; anulado: string | null;
 }
 export interface DatosResumen {
   hoy: string; desde: string; apertura: Record<Peso, number>;

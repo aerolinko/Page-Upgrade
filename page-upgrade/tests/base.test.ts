@@ -34,10 +34,10 @@ test('base de datos', { skip: !activa }, async (t) => {
   t.after(async () => { await pool().end(); });
 
   await t.test('lee y registra antes de aplicar la migración', async () => {
-    await w.registrar({ tipo: 'Produccion', peso: 3, cantidad: 100, distribuidorId: null }, 'ana');
+    await w.registrar({ tipo: 'Produccion', peso: 3, cantidad: 100, distribuidorId: null });
     await correr("INSERT INTO registrocompleto (tipodemovimiento, cantidad, peso, hora, fecha_correcta) VALUES ('Produccion', 50, '6Kg', '08:00 a.m.', '2025-08-15')");
     assert.deepEqual(await stock(), [100, 50]);
-    await assert.rejects(w.anular({ id: 1, motivo: 'prueba' }, 'ana'), negocio('FALTA_MIGRACION'));
+    await assert.rejects(w.anular({ id: 1, motivo: 'prueba' }), negocio('FALTA_MIGRACION'));
   });
 
   await t.test('la migración no cambia la existencia', async () => {
@@ -47,7 +47,7 @@ test('base de datos', { skip: !activa }, async (t) => {
 
   await t.test('dos ventas a la vez no venden las mismas bolsas', async () => {
     const venta = { tipo: 'Venta', peso: 3, cantidad: 60, distribuidorId: null };
-    const r = await Promise.allSettled([w.registrar(venta, 'ana'), w.registrar(venta, 'luis')]);
+    const r = await Promise.allSettled([w.registrar(venta), w.registrar(venta)]);
     assert.deepEqual(r.map((x) => x.status).sort(), ['fulfilled', 'rejected']);
     assert.deepEqual(await stock(), [40, 50]);
   });
@@ -56,19 +56,19 @@ test('base de datos', { skip: !activa }, async (t) => {
     const d = { cedula: '10001', nombre1: "D'Angelo", nombre2: '', apellido1: 'Peña', apellido2: '', telefono: '04145550100' };
     await w.crearDistribuidor(d);
     await assert.rejects(w.crearDistribuidor(d), negocio('REPETIDO'));
-    await w.registrar({ tipo: 'Venta', peso: 6, cantidad: 5, distribuidorId: 1 }, 'ana');
+    await w.registrar({ tipo: 'Venta', peso: 6, cantidad: 5, distribuidorId: 1 });
     await w.editarDistribuidor({ id: 1, nombre1: "D'Angelo", apellido1: 'Peña', telefono: '04145550100', activo: false });
-    await assert.rejects(w.registrar({ tipo: 'Venta', peso: 6, cantidad: 5, distribuidorId: 1 }, 'ana'), negocio('INACTIVO'));
+    await assert.rejects(w.registrar({ tipo: 'Venta', peso: 6, cantidad: 5, distribuidorId: 1 }), negocio('INACTIVO'));
     const m = await leerMovimientos({ tipo: 'todos', peso: 'ambos', mes: 0, anio: 0, buscar: "d'angelo", anulados: true, pagina: 1 });
     assert.equal(m.total, 1);
     assert.equal(m.filas[0].comprador, "D'Angelo Peña");
   });
 
   await t.test('anular y corregir dejan rastro y respetan la existencia', async () => {
-    await assert.rejects(w.anular({ id: 1, motivo: 'no fue' }, 'ana'), negocio('SIN_EXISTENCIA')); // ya se vendió parte
+    await assert.rejects(w.anular({ id: 1, motivo: 'no fue' }), negocio('SIN_EXISTENCIA')); // ya se vendió parte
     assert.deepEqual(await stock(), [40, 45]); // el rechazo no guardó nada
     const [v] = await consulta<{ id: number }>("SELECT registro_id AS id FROM registrocompleto WHERE tipodemovimiento = 'Venta' AND peso = '3kg'");
-    await w.corregir({ id: v.id, cantidad: 50, peso: 3, motivo: 'error de conteo' }, 'ana');
+    await w.corregir({ id: v.id, cantidad: 50, peso: 3, motivo: 'error de conteo' });
     assert.deepEqual(await stock(), [50, 45]);
     const m = await leerMovimientos({ tipo: 'venta', peso: '3', mes: 0, anio: 0, buscar: '', anulados: true, pagina: 1 });
     assert.equal(m.filas.length, 2);
