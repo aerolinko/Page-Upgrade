@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { DIAS, diaDelMes, diasDelMes, fechaCorta, nf, nombreMes, type Comprador, type Resumen, type Tramo } from '../lib/dominio.ts';
+import { DIAS, diaDelMes, diasDelMes, fechaLarga, nf, nombreMes, type Comprador, type Resumen, type Tramo } from '../lib/dominio.ts';
 import { Grafica, Leyenda } from './piezas';
 
 /** Redondea hacia arriba a un número cómodo para el eje. */
@@ -71,8 +71,8 @@ export function GraficaFlujo({ tramos }: { tramos: Tramo[] }) {
             <path fill="none" stroke="var(--prod)" strokeWidth={2} strokeLinejoin="round" d={`M${tramos.map((b, i) => `${cx(i)} ${ey(b.existencia)}`).join('L')}`} />
             <circle cx={cx(n - 1)} cy={ey(tramos[n - 1].existencia)} r={5} fill="var(--prod)" stroke="var(--tarjeta)" strokeWidth={2} />
             {tramos.map((b, i) => <g key={b.a}>
-              {(n - 1 - i) % cada === 0 && <T x={Math.max(l + 18, Math.min(cx(i), w - d - 18))} y={sy + SH + 20} a="middle">{fechaCorta(b.a)}</T>}
-              <rect className="zona" x={l + i * bw} y={16} width={bw} height={sy + SH - 16} data-detalle={`${fechaCorta(b.a)}${b.b !== b.a ? ` – ${fechaCorta(b.b)}` : ''}\nProducción ${nf(b.entra)}\nVentas ${nf(b.ventas)}\nCasos especiales ${nf(b.especiales)}\nExistencia ${nf(b.existencia)}`} />
+              {(n - 1 - i) % cada === 0 && <T x={Math.max(l + 18, Math.min(cx(i), w - d - 18))} y={sy + SH + 20} a="middle">{b.nombre}</T>}
+              <rect className="zona" x={l + i * bw} y={16} width={bw} height={sy + SH - 16} data-detalle={`${fechaLarga(b.a)}${b.b !== b.a ? ` – ${fechaLarga(b.b)}` : ''}\nProducción ${nf(b.entra)}\nVentas ${nf(b.ventas)}\nCasos especiales ${nf(b.especiales)}\nExistencia ${nf(b.existencia)}`} />
             </g>)}
           </svg>
         );

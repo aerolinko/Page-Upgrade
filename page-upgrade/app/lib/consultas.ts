@@ -1,10 +1,11 @@
 import { consulta, hayAnulacion, vigentes } from './db.ts';
 import {
-  ahoraEnCaracas, claseDe, horaDelDia, mesDe, nombreTipo, pesoDe, sumarDias, sumarMeses,
+  ahoraEnCaracas, claseDe, horaDelDia, nombreTipo, pesoDe, sumarDias,
   type DatosResumen, type Distribuidor, type Fila, type Meta, type Movimiento, type Peso, type VentaHora,
 } from './dominio.ts';
 
-const MESES_VISIBLES = 24;
+/** Una fecha anterior a esta es un error de carga: cuenta en la existencia, pero no abre años vacíos en el calendario. */
+const PRIMER_DIA = '2015-01-01';
 
 export async function leerDistribuidores(): Promise<Distribuidor[]> {
   const r = await consulta<Record<string, string | number | null>>(
@@ -27,12 +28,12 @@ export async function leerMetas(): Promise<Meta[]> {
 }
 
 export async function leerResumen(): Promise<DatosResumen> {
-  const hoy = ahoraEnCaracas().fecha, vivos = await vigentes(), limite = `${sumarMeses(mesDe(hoy), 1 - MESES_VISIBLES)}-01`;
+  const hoy = ahoraEnCaracas().fecha, vivos = await vigentes();
   const [porDia, totales, horas, metas, distribuidores, ultimos] = await Promise.all([
     consulta<{ d: string; t: string; p: string; c: number | null; q: string }>(
       `SELECT r.fecha_correcta AS d, r.tipodemovimiento AS t, r.peso AS p, r.cod_distribuidor AS c, SUM(r.cantidad) AS q
        FROM registrocompleto r WHERE r.fecha_correcta >= ?${vivos}
-       GROUP BY r.fecha_correcta, r.tipodemovimiento, r.peso, r.cod_distribuidor`, [limite]),
+       GROUP BY r.fecha_correcta, r.tipodemovimiento, r.peso, r.cod_distribuidor`, [PRIMER_DIA]),
     consulta<{ t: string; p: string; q: string }>(
       `SELECT r.tipodemovimiento AS t, r.peso AS p, SUM(r.cantidad) AS q
        FROM registrocompleto r WHERE 1 = 1${vivos} GROUP BY r.tipodemovimiento, r.peso`),
@@ -42,7 +43,7 @@ export async function leerResumen(): Promise<DatosResumen> {
       [sumarDias(hoy, -84), hoy]),
     leerMetas(),
     leerDistribuidores(),
-    leerMovimientos({ tipo: 'todos', peso: 'ambos', buscar: '', anulados: false, pagina: 1 }, 5),
+    leerMovimientos({ tipo: 'todos', peso: 'ambos', mes: 0, anio: 0, buscar: '', anulados: false, pagina: 1 }, 5),
   ]);
 
   const filas: Fila[] = porDia.flatMap((f) => {
@@ -65,7 +66,12 @@ export async function leerResumen(): Promise<DatosResumen> {
   };
 }
 
-export interface FiltroMovimientos { tipo: 'todos' | 'produccion' | 'venta' | 'especial'; peso: 'ambos' | '3' | '6'; buscar: string; anulados: boolean; pagina: number }
+export interface FiltroMovimientos { tipo: 'todos' | 'produccion' | 'venta' | 'especial'; peso: 'ambos' | '3' | '6'; /** 1-12, o 0 para todos. */ mes: number; /** 0 para todos. */ anio: number; buscar: string; anulados: boolean; pagina: number }
+
+export async function leerAnios(): Promise<number[]> {
+  const r = await consulta<{ a: number }>('SELECT DISTINCT YEAR(fecha_correcta) AS a FROM registrocompleto WHERE fecha_correcta >= ? ORDER BY a DESC', [PRIMER_DIA]);
+  return r.map((x) => Number(x.a));
+}
 
 export async function leerMovimientos(f: FiltroMovimientos, porPagina = 10): Promise<{ filas: Movimiento[]; total: number; entran: number; salen: number }> {
   const anulacion = await hayAnulacion(), v: (string | number)[] = [];
@@ -74,6 +80,8 @@ export async function leerMovimientos(f: FiltroMovimientos, porPagina = 10): Pro
   if (f.tipo === 'venta') donde += " AND r.tipodemovimiento = 'Venta'";
   if (f.tipo === 'especial') donde += " AND r.tipodemovimiento NOT IN ('Produccion', 'Venta')";
   if (f.peso !== 'ambos') { donde += ' AND LOWER(r.peso) = ?'; v.push(`${f.peso}kg`); }
+  if (f.mes) { donde += ' AND MONTH(r.fecha_correcta) = ?'; v.push(f.mes); }
+  if (f.anio) { donde += ' AND YEAR(r.fecha_correcta) = ?'; v.push(f.anio); }
   if (anulacion && !f.anulados) donde += ' AND r.anulado_en IS NULL';
   const b = f.buscar.trim().slice(0, 60);
   if (b) {

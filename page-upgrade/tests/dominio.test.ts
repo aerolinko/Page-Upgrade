@@ -87,3 +87,11 @@ test('las claves actuales siguen sirviendo y el formato nuevo cabe en la columna
   assert.equal(claveCorrecta('1234', nueva), true);
   assert.equal(claveCorrecta('4321', nueva), false);
 });
+
+test('un periodo de años se agrupa por mes y no pierde nada', () => {
+  const r = datos([f('2024-02-29', 'P', 3, 10), f('2025-06-15', 'V', 3, 4), f('2026-08-15', 'P', 6, 7)], { desde: '2024-01-15' }), t = r.flujo('2024-01-15', '2026-08-15', 'ambos');
+  assert.equal(t.length, 32);
+  assert.deepEqual([t[0].b, t[1].a, t[1].b, t[31].b, t[1].nombre], ['2024-01-31', '2024-02-01', '2024-02-29', '2026-08-15', 'feb 24']);
+  assert.deepEqual([t.reduce((s, x) => s + x.entra, 0), t.reduce((s, x) => s + x.ventas, 0)], [17, 4]);
+  assert.equal(r.meses()[0], '2024-01');
+});

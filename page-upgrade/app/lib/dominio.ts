@@ -58,6 +58,7 @@ export const sumarMeses = (mes: string, n: number): string => texto(Date.UTC(+me
 export const esFecha = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && texto(utc(v)) === v;
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const MESES_NOMBRE: readonly string[] = MESES;
 export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 export const nombreMes = (mes: string): string => MESES[+mes.slice(5, 7) - 1];
 export const mesLargo = (mes: string): string => `${nombreMes(mes)} ${mes.slice(0, 4)}`;
@@ -146,7 +147,7 @@ export function metaDe(metas: Meta[], mes: string, tipo: string): Meta | null {
 const suma = <T>(a: T[], f: (x: T) => number): number => a.reduce((s, x) => s + f(x), 0);
 const enPeso = (p: Peso, f: FiltroPeso): boolean => f === 'ambos' || p === +f;
 
-export interface Tramo { a: string; b: string; entra: number; ventas: number; especiales: number; existencia: number }
+export interface Tramo { a: string; b: string; nombre: string; entra: number; ventas: number; especiales: number; existencia: number }
 export type Comprador = { id: number; nombre: string; activo: boolean; ahora: number; antes: number };
 
 export class Resumen {
@@ -194,10 +195,13 @@ export class Resumen {
   }
 
   flujo(a: string, b: string, peso: FiltroPeso): Tramo[] {
-    const paso = diasEntre(a, b) > 44 ? 7 : 1, r: Tramo[] = [];
-    for (let d = a; d <= b; d = sumarDias(d, paso)) {
-      const f = sumarDias(d, paso - 1), fin = f < b ? f : b, entra = this.total('P', d, fin, peso), ventas = this.total('V', d, fin, peso);
-      r.push({ a: d, b: fin, entra, ventas, especiales: this.total('salidas', d, fin, peso) - ventas, existencia: this.existencia(peso, fin) });
+    // Por día hasta mes y medio, por semana hasta un año, y por mes en periodos más largos.
+    const n = diasEntre(a, b), porMes = n > 370, paso = n > 44 ? 7 : 1, r: Tramo[] = [];
+    for (let d = a, fin = a; d <= b; d = sumarDias(fin, 1)) {
+      const f = porMes ? `${mesDe(d)}-${diasDelMes(mesDe(d))}` : sumarDias(d, paso - 1);
+      fin = f < b ? f : b;
+      const entra = this.total('P', d, fin, peso), ventas = this.total('V', d, fin, peso);
+      r.push({ a: d, b: fin, nombre: porMes ? `${nombreMes(d).slice(0, 3)} ${d.slice(2, 4)}` : fechaCorta(d), entra, ventas, especiales: this.total('salidas', d, fin, peso) - ventas, existencia: this.existencia(peso, fin) });
     }
     return r;
   }

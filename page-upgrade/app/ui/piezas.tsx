@@ -5,18 +5,20 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
+import MenuItem from '@mui/material/MenuItem';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import type { FiltroPeso } from '../lib/dominio.ts';
-import { IconoBaja, IconoSube, IconoTabla } from './iconos';
+import { MESES_NOMBRE, type FiltroPeso } from '../lib/dominio.ts';
+import { IconoBaja, IconoDerecha, IconoIzquierda, IconoSube, IconoTabla } from './iconos';
 
 export interface Tabla { titulos: string[]; filas: (string | number)[][] }
 
@@ -79,6 +81,27 @@ export function Opciones<T extends string>({ valor, lista, alCambiar, nombre, ll
 }
 const PESOS_FILTRO = [['ambos', 'Ambos'], ['3', '3 kg'], ['6', '6 kg']] as const;
 export const FiltroBolsa = ({ valor, alCambiar }: { valor: FiltroPeso; alCambiar: (v: FiltroPeso) => void }) => <Opciones nombre="Tamaño de bolsa" valor={valor} lista={PESOS_FILTRO} alCambiar={alCambiar} />;
+
+/** Mes y año por separado, más las flechas para ir de uno en uno. `meses` son los que tienen datos, en orden. */
+export function SelectorMes({ mes, meses, alCambiar }: { mes: string; meses: string[]; alCambiar: (m: string) => void }) {
+  const i = meses.indexOf(mes), [anio, m] = mes.split('-'), anios = [...new Set(meses.map((x) => x.slice(0, 4)))].reverse();
+  const irAnio = (a: string) => {
+    const deEse = meses.filter((x) => x.startsWith(a)); // si ese año no tiene el mismo mes, va al más cercano
+    alCambiar(deEse.find((x) => x >= `${a}-${m}`) ?? deEse[deEse.length - 1]);
+  };
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      <IconButton aria-label="Mes anterior" disabled={i <= 0} onClick={() => alCambiar(meses[i - 1])}><IconoIzquierda /></IconButton>
+      <TextField select size="small" label="Mes" value={m} onChange={(e) => alCambiar(`${anio}-${e.target.value}`)} sx={{ width: 136, '& .MuiInputBase-root': { bgcolor: 'background.paper' } }}>
+        {MESES_NOMBRE.map((n, k) => { const v = String(k + 1).padStart(2, '0'); return <MenuItem key={v} value={v} disabled={!meses.includes(`${anio}-${v}`)}>{n}</MenuItem>; })}
+      </TextField>
+      <TextField select size="small" label="Año" value={anio} onChange={(e) => irAnio(e.target.value)} sx={{ width: 92, '& .MuiInputBase-root': { bgcolor: 'background.paper' } }}>
+        {anios.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+      </TextField>
+      <IconButton aria-label="Mes siguiente" disabled={i >= meses.length - 1} onClick={() => alCambiar(meses[i + 1])}><IconoDerecha /></IconButton>
+    </Box>
+  );
+}
 
 export function Cambio({ ahora, antes }: { ahora: number; antes: number }) {
   if (antes <= 0) return null;

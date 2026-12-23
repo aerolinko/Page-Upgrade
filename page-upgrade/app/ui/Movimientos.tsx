@@ -10,6 +10,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import MenuItem from '@mui/material/MenuItem';
 import Pagination from '@mui/material/Pagination';
 import Snackbar from '@mui/material/Snackbar';
 import Switch from '@mui/material/Switch';
@@ -18,19 +19,19 @@ import Typography from '@mui/material/Typography';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { FiltroMovimientos } from '../lib/consultas.ts';
-import { cantidadValida, fechaLarga, nf, type Movimiento, type Peso } from '../lib/dominio.ts';
+import { cantidadValida, fechaLarga, MESES_NOMBRE, nf, type Movimiento, type Peso } from '../lib/dominio.ts';
 import { useSesion } from './Armazon';
 import { enviar } from './enviar';
 import { FiltroBolsa, Opciones } from './piezas';
 import { TablaMovimientos } from './TablaMovimientos';
 
-export function Movimientos({ f, filas, total, entran, salen }: { f: FiltroMovimientos; filas: Movimiento[]; total: number; entran: number; salen: number }) {
+export function Movimientos({ f, anios, filas, total, entran, salen }: { f: FiltroMovimientos; anios: number[]; filas: Movimiento[]; total: number; entran: number; salen: number }) {
   const router = useRouter(), { jefe, soloLectura, anulacion } = useSesion(), [cargando, empezar] = useTransition();
   const [texto, setTexto] = useState(f.buscar), [accion, setAccion] = useState<{ que: 'anular' | 'corregir'; m: Movimiento } | null>(null), [aviso, setAviso] = useState<string | null>(null);
 
   const ir = (c: Partial<FiltroMovimientos>) => {
     const n = { ...f, pagina: 1, ...c };
-    const p = new URLSearchParams({ tipo: n.tipo, peso: n.peso, buscar: n.buscar, anulados: n.anulados ? 'si' : 'no', pagina: String(n.pagina) });
+    const p = new URLSearchParams({ tipo: n.tipo, peso: n.peso, mes: String(n.mes), anio: String(n.anio), buscar: n.buscar, anulados: n.anulados ? 'si' : 'no', pagina: String(n.pagina) });
     empezar(() => router.push(`/movimientos?${p.toString()}`));
   };
 
@@ -41,6 +42,14 @@ export function Movimientos({ f, filas, total, entran, salen }: { f: FiltroMovim
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, alignItems: 'center' }}>
         <Opciones nombre="Tipo" valor={f.tipo} alCambiar={(tipo) => ir({ tipo })} lista={[['todos', 'Todos'], ['produccion', 'Producción'], ['venta', 'Ventas'], ['especial', 'Especiales']]} />
         <FiltroBolsa valor={f.peso} alCambiar={(peso) => ir({ peso })} />
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <TextField select size="small" label="Mes" value={f.mes} onChange={(e) => ir({ mes: Number(e.target.value) })} sx={{ width: 136 }}>
+            <MenuItem value={0}>Todos</MenuItem>{MESES_NOMBRE.map((n, i) => <MenuItem key={n} value={i + 1}>{n}</MenuItem>)}
+          </TextField>
+          <TextField select size="small" label="Año" value={f.anio && anios.includes(f.anio) ? f.anio : 0} onChange={(e) => ir({ anio: Number(e.target.value) })} sx={{ width: 100 }}>
+            <MenuItem value={0}>Todos</MenuItem>{anios.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+          </TextField>
+        </Box>
         {anulacion && <FormControlLabel control={<Switch checked={f.anulados} onChange={(_e, anulados) => ir({ anulados })} />} label="Ver anulados" />}
         <Box component="form" sx={{ flex: '1 1 260px' }} onSubmit={(e: { preventDefault: () => void }) => { e.preventDefault(); ir({ buscar: texto }); }}>
           <TextField type="search" size="small" fullWidth label="Buscar por fecha, comprador o cantidad" value={texto} onChange={(e) => setTexto(e.target.value)} onBlur={() => { if (texto !== f.buscar) ir({ buscar: texto }); }} />

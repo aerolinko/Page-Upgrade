@@ -6,7 +6,6 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Grid from '@mui/material/Grid';
-import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -22,8 +21,8 @@ import {
   type DatosResumen, type FiltroPeso, type Peso,
 } from '../lib/dominio.ts';
 import { BarrasCompradores, BarrasCuentas, GraficaFlujo, GraficaMeta, GraficaSemanas, MapaHoras, pico } from './graficas';
-import { IconoDerecha, IconoIzquierda, IconoMas } from './iconos';
-import { Cambio, Curva, FiltroBolsa, Opciones, Tarjeta } from './piezas';
+import { IconoMas } from './iconos';
+import { Cambio, Curva, FiltroBolsa, Opciones, SelectorMes, Tarjeta } from './piezas';
 import { TablaMovimientos } from './TablaMovimientos';
 
 const aFecha = (d: string): Date => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
@@ -31,8 +30,7 @@ const hora12 = (h: number): string => `${h % 12 || 12} ${h < 12 || h === 24 ? 'a
 
 export function PanelResumen({ datos }: { datos: DatosResumen }) {
   const r = useMemo(() => new Resumen(datos), [datos]), { hoy } = datos, actual = r.mesActual;
-  const [mes, setMes] = useState(actual);
-  const meses = r.meses(), im = meses.indexOf(mes);
+  const [mes, setMes] = useState(actual), meses = useMemo(() => r.meses(), [r]);
 
   const meta = metaDe(datos.metas, actual, VENTA)?.meta ?? null, vendido = r.delMes('V', actual), cierre = r.proyeccion(), quedan = diasDelMes(actual) - diaDelMes(hoy);
   const dias = PESOS.map((p) => ({ p, d: r.diasDeHielo(p) }));
@@ -79,19 +77,29 @@ export function PanelResumen({ datos }: { datos: DatosResumen }) {
         <Grid size={12}><Flujo r={r} /></Grid>
       </Grid>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, borderTop: 1, borderColor: 'divider', pt: 2, mt: 1 }}>
-        <Typography variant="h2">El mes</Typography>
-        <IconButton aria-label="Mes anterior" disabled={im <= 0} onClick={() => setMes(meses[im - 1])}><IconoIzquierda /></IconButton>
-        <Typography sx={{ fontWeight: 500, minWidth: 130, textAlign: 'center' }} aria-live="polite">{mesLargo(mes)}</Typography>
-        <IconButton aria-label="Mes siguiente" disabled={im >= meses.length - 1} onClick={() => setMes(meses[im + 1])}><IconoDerecha /></IconButton>
+      <Box component="section" aria-labelledby="titulo-mes" sx={{ bgcolor: 'var(--fondo-mes)', borderRadius: '16px', p: { xs: 1.5, sm: 2.5 }, mx: { xs: -0.5, sm: 0 }, my: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
+            <Typography variant="h2" id="titulo-mes" aria-live="polite">Resultados de {mesLargo(mes)}</Typography>
+            <Typography color="text.secondary">Elige el mes que quieres ver. Cambian las tres gráficas de este recuadro.</Typography>
+          </Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            <SelectorMes mes={mes} meses={meses} alCambiar={setMes} />
+            {([['Este mes', actual], ['Mes pasado', sumarMeses(actual, -1)]] as const).filter(([, m]) => meses.includes(m)).map(([t, m]) => (
+              <Button key={t} variant={mes === m ? 'contained' : 'outlined'} aria-pressed={mes === m} onClick={() => setMes(m)} sx={mes === m ? undefined : { bgcolor: 'background.paper' }}>{t}</Button>
+            ))}
+          </Box>
+        </Box>
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, lg: 6 }}><Semanas r={r} mes={mes} /></Grid>
+          <Grid size={{ xs: 12, lg: 6 }}><Compradores r={r} mes={mes} /></Grid>
+          <Grid size={12}><Cuentas r={r} mes={mes} /></Grid>
+        </Grid>
       </Box>
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 6 }}><Semanas r={r} mes={mes} /></Grid>
-        <Grid size={{ xs: 12, lg: 6 }}><Compradores r={r} mes={mes} /></Grid>
-        <Grid size={{ xs: 12, lg: 6 }}><Cuentas r={r} mes={mes} /></Grid>
-        <Grid size={{ xs: 12, lg: 6 }}><HorasPico r={r} /></Grid>
-        <Grid size={12}>
+        <Grid size={{ xs: 12, lg: 5 }}><HorasPico r={r} /></Grid>
+        <Grid size={{ xs: 12, lg: 7 }}>
           <Tarjeta titulo="Últimos movimientos" sub="Lo más reciente primero.">
             <TablaMovimientos filas={datos.ultimos} />
             <Button component={Link} href="/movimientos" sx={{ mt: 1 }}>Ver todos</Button>
@@ -149,10 +157,11 @@ function Flujo({ r }: { r: Resumen }) {
     if (d > hoy || d < '2000-01-01') return;
     if (cual === 'a') { setA(d); if (d > b) setB(d); } else { setB(d); if (d < a) setA(d); }
   };
-  const campo = { slotProps: { textField: { size: 'small' as const, sx: { width: { xs: '100%', sm: 170 } } } }, format: 'dd/MM/yyyy', minDate: aFecha(desde), maxDate: aFecha(hoy) };
+  const largo = a.slice(0, 4) !== b.slice(0, 4) || a.slice(0, 4) !== hoy.slice(0, 4);
+  const campo = { slotProps: { textField: { size: 'small' as const, sx: { width: { xs: '100%', sm: 170 } } } }, format: 'dd/MM/yyyy', views: ['year', 'month', 'day'] as const, openTo: 'day' as const, minDate: aFecha(desde), maxDate: aFecha(hoy) };
   return (
     <Tarjeta titulo={entra >= sale ? 'La producción cubrió la salida' : 'Salió más de lo que se produjo'}
-      sub={`Entraron ${nf(entra)} y salieron ${nf(sale)} bolsas${peso === 'ambos' ? '' : ` de ${peso} kg`}, del ${fechaCorta(a)} al ${fechaCorta(b)}.`}
+      sub={`Entraron ${nf(entra)} y salieron ${nf(sale)} bolsas${peso === 'ambos' ? '' : ` de ${peso} kg`}, del ${largo ? fechaLarga(a) : fechaCorta(a)} al ${largo ? fechaLarga(b) : fechaCorta(b)}.`}
       filtros={<>
         <FiltroBolsa valor={peso} alCambiar={setPeso} />
         <Opciones nombre="Periodo" valor={rango} lista={[['7', '7 días'], ['30', '30 días'], ['90', '90 días']]} alCambiar={(v) => { setA(sumarDias(hoy, 1 - +v)); setB(hoy); }} />

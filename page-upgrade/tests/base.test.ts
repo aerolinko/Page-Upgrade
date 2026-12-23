@@ -9,7 +9,7 @@ const negocio = (codigo: string) => (e: unknown) => e instanceof ErrorNegocio &&
 
 test('base de datos', { skip: !activa }, async (t) => {
   const { pool, consulta } = await import('../app/lib/db.ts');
-  const { leerResumen, leerMovimientos } = await import('../app/lib/consultas.ts');
+  const { leerAnios, leerResumen, leerMovimientos } = await import('../app/lib/consultas.ts');
   const w = await import('../app/lib/escrituras.ts');
   const correr = async (sql: string) => { await pool().query(sql); };
   /** Corre un archivo .sql con sus DELIMITER, como lo haría el cliente de MySQL. */
@@ -59,7 +59,7 @@ test('base de datos', { skip: !activa }, async (t) => {
     await w.registrar({ tipo: 'Venta', peso: 6, cantidad: 5, distribuidorId: 1 }, 'ana');
     await w.editarDistribuidor({ id: 1, nombre1: "D'Angelo", apellido1: 'Peña', telefono: '04145550100', activo: false });
     await assert.rejects(w.registrar({ tipo: 'Venta', peso: 6, cantidad: 5, distribuidorId: 1 }, 'ana'), negocio('INACTIVO'));
-    const m = await leerMovimientos({ tipo: 'todos', peso: 'ambos', buscar: "d'angelo", anulados: true, pagina: 1 });
+    const m = await leerMovimientos({ tipo: 'todos', peso: 'ambos', mes: 0, anio: 0, buscar: "d'angelo", anulados: true, pagina: 1 });
     assert.equal(m.total, 1);
     assert.equal(m.filas[0].comprador, "D'Angelo Peña");
   });
@@ -70,7 +70,7 @@ test('base de datos', { skip: !activa }, async (t) => {
     const [v] = await consulta<{ id: number }>("SELECT registro_id AS id FROM registrocompleto WHERE tipodemovimiento = 'Venta' AND peso = '3kg'");
     await w.corregir({ id: v.id, cantidad: 50, peso: 3, motivo: 'error de conteo' }, 'ana');
     assert.deepEqual(await stock(), [50, 45]);
-    const m = await leerMovimientos({ tipo: 'venta', peso: '3', buscar: '', anulados: true, pagina: 1 });
+    const m = await leerMovimientos({ tipo: 'venta', peso: '3', mes: 0, anio: 0, buscar: '', anulados: true, pagina: 1 });
     assert.equal(m.filas.length, 2);
     assert.match(m.filas[1].anulado ?? '', /error de conteo \(ana\)/);
   });
@@ -84,5 +84,12 @@ test('base de datos', { skip: !activa }, async (t) => {
     assert.equal(await lograda(), 0);
     await venta(80, '2026-03-11');
     assert.equal(await lograda(), 1);
+  });
+
+  await t.test('mes y año se filtran juntos o por separado', async () => {
+    const n = async (mes: number, anio: number) => (await leerMovimientos({ tipo: 'todos', peso: 'ambos', mes, anio, buscar: '', anulados: false, pagina: 1 })).total;
+    assert.deepEqual([await n(3, 2025), await n(3, 2026), await n(0, 2025)], [1, 2, 2]);
+    assert.ok((await n(3, 0)) >= 3);
+    assert.ok((await leerAnios()).includes(2025));
   });
 });

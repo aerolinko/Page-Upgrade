@@ -11,24 +11,23 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import IconButton from '@mui/material/IconButton';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { diaDelMes, esFecha, fechaLarga, mesDe, mesLargo, nf, nombreMes, Resumen, sumarDias, sumarMeses, type DatosResumen, type Distribuidor } from '../lib/dominio.ts';
+import { diaDelMes, esFecha, fechaLarga, mesDe, nf, nombreMes, Resumen, sumarDias, sumarMeses, type DatosResumen, type Distribuidor } from '../lib/dominio.ts';
 import { useSesion } from './Armazon';
 import { enviar } from './enviar';
-import { IconoDerecha, IconoIzquierda, IconoMas } from './iconos';
+import { IconoMas } from './iconos';
 import { Compradores } from './PanelResumen';
-import { Cambio, Curva } from './piezas';
+import { Cambio, Curva, SelectorMes } from './piezas';
 
 const VACIO = { cedula: '', nombre1: '', nombre2: '', apellido1: '', apellido2: '', telefono: '' };
 
 export function Distribuidores({ lista, datos }: { lista: Distribuidor[]; datos: DatosResumen }) {
   const r = useMemo(() => new Resumen(datos), [datos]), { jefe, soloLectura } = useSesion(), [ficha, setFicha] = useState<Distribuidor | 'nuevo' | null>(null), [texto, setTexto] = useState(''), [mes, setMes] = useState(r.mesActual);
-  const { hoy, filas } = datos, previo = sumarMeses(r.mesActual, -1), tope = diaDelMes(hoy), meses = r.meses(), im = meses.indexOf(mes);
+  const { hoy, filas } = datos, previo = sumarMeses(r.mesActual, -1), tope = diaDelMes(hoy);
   const de = (id: number, f: (d: string) => boolean) => filas.reduce((s, x) => s + (x.t === 'V' && x.c === id && f(x.d) ? x.q : 0), 0);
   const b = texto.trim().toLowerCase();
   const vistos = lista.filter((d) => !b || `${d.nombre1} ${d.nombre2} ${d.apellido1} ${d.apellido2} ${d.cedula} ${d.telefono}`.toLowerCase().includes(b))
@@ -52,12 +51,7 @@ export function Distribuidores({ lista, datos }: { lista: Distribuidor[]; datos:
           </CardActionArea></Card>
         ))}
       </Box>
-      <Compradores r={r} mes={mes} selector={
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <IconButton aria-label="Mes anterior" disabled={im <= 0} onClick={() => setMes(meses[im - 1])}><IconoIzquierda /></IconButton>
-          <Typography sx={{ minWidth: 126, textAlign: 'center' }}>{mesLargo(mes)}</Typography>
-          <IconButton aria-label="Mes siguiente" disabled={im >= meses.length - 1} onClick={() => setMes(meses[im + 1])}><IconoDerecha /></IconButton>
-        </Box>} />
+      <Compradores r={r} mes={mes} selector={<SelectorMes mes={mes} meses={r.meses()} alCambiar={setMes} />} />
       {ficha && <Ficha d={ficha === 'nuevo' ? null : ficha} editable={jefe && !soloLectura} cerrar={() => setFicha(null)} />}
     </>
   );
