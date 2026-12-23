@@ -1,26 +1,40 @@
-import {NextRequest, NextResponse} from "next/server";
-import {getUser} from "@/app/lib/db";
-import {cookies} from "next/headers";
-import {encrypt, generateSHA256Hash, getSession} from "@/app/lib/auth";
-export const runtime = 'nodejs';
+import { cookies } from 'next/headers';
+import { NextResponse, type NextRequest } from 'next/server';
+import { claveCorrecta, crearClave } from '@/app/lib/clave.ts';
+import { pool, soloLectura } from '@/app/lib/db.ts';
+import { buscarUsuario } from '@/app/lib/sesion.ts';
+import { DURACION, firmar, GALLETA } from '@/app/lib/token.ts';
 
-export async function POST(request: Request) {
-    try{
-        const { username, password } = await request.json();
-        const hashedpassword =await generateSHA256Hash(password);
-        const payload = await getUser(username, hashedpassword);
-        if (payload) {
-            const expires = new Date(Date.now() + 60 * 60 * 1000);
-            const session = await encrypt({payload, expires});
-            (await cookies()).set('session', session, { expires, httpOnly: true });
-            return NextResponse.json({payload}, {status: 200});
-        }
-        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
-    catch(err){
-        console.error('Error during login:', err);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
+// Freno básico contra quien prueba claves. Vive en la memoria de cada servidor, así que no reemplaza una regla de Vercel Firewall.
+const INTENTOS = 10, MINUTO = 60_000, intentos = new Map<string, number[]>();
+function demasiados(quien: string): boolean {
+  const ahora = Date.now(), r = (intentos.get(quien) ?? []).filter((t) => ahora - t < MINUTO);
+  r.push(ahora);
+  if (intentos.size > 1000) intentos.clear();
+  intentos.set(quien, r);
+  return r.length > INTENTOS;
 }
+const SENUELO = crearClave('nadie usa esta clave');
 
+export async function POST(req: NextRequest): Promise<NextResponse> {
+  try {
+    const x = (await req.json().catch(() => null)) as { usuario?: unknown; clave?: unknown } | null;
+    const usuario = typeof x?.usuario === 'string' ? x.usuario.trim().slice(0, 100) : '', clave = typeof x?.clave === 'string' ? x.clave.slice(0, 200) : '';
+    if (demasiados(req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local')) {
+      return NextResponse.json({ codigo: 'ESPERA', mensaje: 'Demasiados intentos. Espera un minuto antes de volver a probar.' }, { status: 429 });
+    }
+    const u = usuario ? await buscarUsuario(usuario) : null, bien = claveCorrecta(clave, u?.pass ?? SENUELO);
+    if (!u || !bien) return NextResponse.json({ codigo: 'CLAVE', mensaje: 'El usuario o la contraseña no coinciden. Revisa los dos e intenta de nuevo.' }, { status: 401 });
 
+    // Opcional: guarda la clave con scrypt la próxima vez que cada quien entre. El sistema anterior no entiende ese formato.
+    if (process.env.MEJORAR_CLAVES === '1' && !soloLectura() && !u.pass.startsWith('s1$')) {
+      await pool().query('UPDATE usuarios SET pass = ? WHERE username = ?', [crearClave(clave), u.username])
+        .catch((e: unknown) => console.error('No se pudo mejorar la clave:', e));
+    }
+    (await cookies()).set(GALLETA, await firmar(u.username), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: DURACION });
+    return NextResponse.json({ datos: null });
+  } catch (e) {
+    console.error('Error al entrar:', e);
+    return NextResponse.json({ codigo: 'ERROR', mensaje: 'No hay conexión con el sistema. Intenta de nuevo en un momento.' }, { status: 500 });
+  }
+}

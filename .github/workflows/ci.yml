@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: page-upgrade
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: prueba
+          MYSQL_DATABASE: hielo_prueba
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pprueba" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx next typegen
+      - run: npm run typecheck
+      - run: npm test
+        env: { TEST_MYSQL: '1', DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: prueba, DB_NAME: hielo_prueba, DB_PORT: '3306' }
+      - run: npm run build
+        env: { JWT_KEY: clave-solo-para-compilar-en-ci-0000 }

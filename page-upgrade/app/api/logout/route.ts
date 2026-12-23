@@ -1,17 +1,8 @@
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
+import { GALLETA } from '@/app/lib/token.ts';
 
-export async function GET(request: Request) {
-    try {
-        (await cookies()).delete('session');
-        return NextResponse.json(
-            { message: 'Logout successful' },
-            { status: 200 }
-        );
-    } catch (error) {
-        console.error('Logout error:', error);
-        return NextResponse.json(
-            { error: 'Internal Server Error' }, { status: 500 }
-        );
-    }
+export async function POST(): Promise<NextResponse> {
+  (await cookies()).set(GALLETA, '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
+  return NextResponse.json({ datos: null });
 }

@@ -1,33 +1,13 @@
-import {NextRequest, NextResponse} from 'next/server';
-import { updateSession, getSession } from '@/app/lib/auth';
+import { NextResponse, type NextRequest } from 'next/server';
+import { GALLETA, leerToken } from '@/app/lib/token.ts';
 
-export async function proxy(request: NextRequest) {
-
-    const PUBLIC_ROUTES=[
-        '/api/login'
-    ]
-
-    if(PUBLIC_ROUTES.some(url => url===request.nextUrl.pathname )){
-       return NextResponse.next({request});
-    }
-
-    if(await getSession()) {
-        if(request.method == 'PATCH' || request.method == 'DELETE'){
-         const session = await getSession();
-         // @ts-ignore
-            if(session.payload.rol!='admin' && session.payload.rol!='presidente'){
-                return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-            }
-        }
-        return await updateSession(request);
-    }
-
-    if (request.nextUrl.pathname.startsWith('/dashboard')) {
-        return NextResponse.redirect(new URL('/', request.url))
-    }
-
-    if (request.nextUrl.pathname.startsWith('/api')) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
+/** Solo manda al inicio a quien no trae una sesión firmada. No consulta la base ni decide permisos: eso lo hace cada página y cada ruta. */
+export async function proxy(req: NextRequest): Promise<NextResponse> {
+  if (await leerToken(req.cookies.get(GALLETA)?.value)) return NextResponse.next();
+  const inicio = new URL('/', req.url);
+  inicio.searchParams.set('volver', req.nextUrl.pathname);
+  return NextResponse.redirect(inicio);
 }
+
+// El inicio y la API quedan fuera a propósito: la API responde 401 y una sesión inválida no puede crear un ciclo.
+export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|logo.svg|$).*)'] };

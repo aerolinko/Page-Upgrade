@@ -1,34 +1,18 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata } from 'next';
+import { Roboto, Rubik } from 'next/font/google';
+import type { ReactNode } from 'react';
+import { Proveedores } from './ui/Proveedores';
+import './globals.css';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const texto = Roboto({ subsets: ['latin'], weight: ['400', '500', '700'], variable: '--fuente-texto', display: 'swap' });
+const titulo = Rubik({ subsets: ['latin'], weight: ['500', '600'], variable: '--fuente-titulo', display: 'swap' });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+export const metadata: Metadata = { title: 'Hielo Tía Ana', description: 'Inventario, ventas y metas de Hielo Tía Ana' };
 
-export const metadata: Metadata = {
-  title: "Hielo Tía Ana Dashboard",
-  description: "Manejador de inventario y reportes de Hielo Tía Ana",
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased `}
-      >
-        {children}
-      </body>
+    <html lang="es" className={`${texto.variable} ${titulo.variable}`}>
+      <body><Proveedores>{children}</Proveedores></body>
     </html>
   );
 }

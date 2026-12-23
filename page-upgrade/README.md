@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hielo Tía Ana
 
-## Getting Started
+Inventario, ventas y metas. Next.js, Material UI y MySQL.
 
-First, run the development server:
+## Empezar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # reglas del negocio
+npm run typecheck
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Para qué |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | Conexión a MySQL |
+| `JWT_KEY` | Firma de las sesiones. Al menos 32 letras al azar |
+| `SOLO_LECTURA=1` | Bloquea toda escritura |
+| `PERMITIR_ESCRITURA=1` | Solo en Preview y con una base de prueba: permite guardar en las vistas previas |
+| `MEJORAR_CLAVES=1` | Pasa cada clave a scrypt cuando su dueño entra. Activar solo con el panel anterior ya apagado |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Las vistas previas de Vercel no guardan nada.** El servidor rechaza los cambios y, además, abre las conexiones a MySQL en modo de solo lectura.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Dónde está cada cosa
 
-## Learn More
+| Carpeta | Contiene |
+|---|---|
+| `app/lib/dominio.ts` | Reglas y cálculos, sin base de datos ni navegador |
+| `app/lib/consultas.ts` | Todo lo que se lee de la base |
+| `app/lib/escrituras.ts` | Todo lo que se guarda, con sus reglas |
+| `app/lib/sesion.ts`, `ruta.ts` | Quién es y qué puede hacer |
+| `app/ui` | Pantallas y gráficas |
+| `app/(panel)`, `app/api` | Páginas y rutas |
+| `../SQL` | Cambios a la base y consultas para revisar datos |
 
-To learn more about Next.js, take a look at the following resources:
+`proxy.ts` solo manda al inicio a quien no tiene sesión. Los permisos se revisan en cada página y en cada ruta.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pasar a producción
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Probar `SQL/2026-12-panel-nuevo.sql` en una copia. La existencia debe dar igual antes y después (última consulta de `SQL/revisar-datos.sql`).
+2. Aplicarlo en la base real. Solo agrega columnas opcionales, así que el panel anterior sigue funcionando.
+3. Unir la rama a `main`.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Sin el paso 2 el panel nuevo lee y registra, pero no deja anular ni corregir.
