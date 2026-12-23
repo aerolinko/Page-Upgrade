@@ -42,3 +42,7 @@ npm run typecheck
 3. Unir la rama a `main`.
 
 Sin el paso 2 el panel nuevo lee y registra, pero no deja anular ni corregir.
+
+## Imágenes de la ayuda
+
+`page-upgrade/public/ayuda` tiene una imagen clara y una oscura por cada punto de la página de Ayuda. Las hace `tests/capturas.mjs` con el panel real y datos inventados, desde el flujo "Imágenes de la ayuda" de GitHub Actions. Si cambia una pantalla, se corre de nuevo, se descarga "capturas" y se reemplazan los archivos. Los tamaños están en `app/ui/ayuda-medidas.ts`.

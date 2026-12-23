@@ -5,7 +5,7 @@ on:
   push:
     paths: ['page-upgrade/tests/capturas.mjs', '.github/workflows/capturas.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   capturas:
     runs-on: ubuntu-latest
@@ -40,8 +40,3 @@ jobs:
         with:
           name: capturas
           path: page-upgrade/capturas
-      - if: always()
-        run: |
-          git config user.name capturas && git config user.email capturas@users.noreply.github.com
-          git checkout --orphan salida && git rm -rfq --cached . && git add -f capturas && git commit -qm capturas
-          git push -f origin HEAD:refs/capturas/ultima
