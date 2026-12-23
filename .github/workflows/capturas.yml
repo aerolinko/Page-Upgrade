@@ -1,0 +1,42 @@
+name: Imágenes de la ayuda
+# Corre cuando cambia la lista de imágenes. Las deja en "Artifacts"; después se copian a page-upgrade/public/ayuda.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['page-upgrade/tests/capturas.mjs', '.github/workflows/capturas.yml']
+permissions:
+  contents: read
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: page-upgrade
+    env: { DB_HOST: 127.0.0.1, DB_USER: root, DB_PASS: prueba, DB_NAME: hielo_prueba, DB_PORT: '3306', JWT_KEY: clave-solo-para-las-capturas-0000 }
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: prueba
+          MYSQL_DATABASE: hielo_prueba
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pprueba" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm install --no-save playwright-core@1 sharp
+      - run: npm run build
+      - run: |
+          npx next start > servidor.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 tcp:3000
+          node tests/capturas.mjs || { cat servidor.log; exit 1; }
+          cat servidor.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: page-upgrade/capturas
