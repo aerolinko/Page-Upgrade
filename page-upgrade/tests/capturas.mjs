@@ -13,12 +13,13 @@ if (DB_NAME !== 'hielo_prueba') throw new Error('Solo se puede correr contra la 
 
 // ---------- datos inventados ----------
 const GENTE = ['Marta Rivas', 'Luis Peña', 'Carla Soto', 'Pedro León', 'Andrea Gil', 'José Marín'];
-let semilla = 7;
+let semilla;
 const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
 const entre = (a, b) => Math.round(a + azar() * (b - a));
 const reloj = (h, m) => `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`;
 
 async function sembrar() {
+  semilla = 7; // los mismos datos en claro y en oscuro
   const cn = await mysql.createConnection({ host: DB_HOST, user: DB_USER, password: DB_PASS, database: DB_NAME });
   const correr = (s, v = []) => cn.query(s, v);
   for (const t of ['usuarios', 'rol', 'registrocompleto', 'meta', 'distribuidor']) await correr(`DROP TABLE IF EXISTS ${t}`);
@@ -57,7 +58,7 @@ async function sembrar() {
 // ---------- imágenes ----------
 async function retratar(modo) {
   const nav = await chromium.launch({ channel: 'chrome' });
-  const cx = await nav.newContext({ viewport: { width: 400, height: 1700 }, deviceScaleFactor: 2, colorScheme: modo, reducedMotion: 'reduce', locale: 'es-VE', timezoneId: 'America/Caracas' });
+  const cx = await nav.newContext({ viewport: { width: 400, height: 3000 }, deviceScaleFactor: 2, colorScheme: modo, reducedMotion: 'reduce', locale: 'es-VE', timezoneId: 'America/Caracas' });
   const pg = await cx.newPage();
   pg.on('pageerror', (e) => console.log('ERROR DE PÁGINA', modo, pg.url(), pg.viewportSize().width, e.message.slice(0, 120)));
   pg.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLA', modo, pg.url(), m.text().slice(0, 400)); });
@@ -92,11 +93,17 @@ async function retratar(modo) {
   });
   await intentar('resumen-mes', async () => { const s = pg.locator('section[aria-labelledby=titulo-mes]'); await s.scrollIntoViewIfNeeded(); return tramo(s, tarjeta(/^Ventas por semana/)); });
   await intentar('resumen-compradores', () => tarjeta(/distribuidores mueven/).screenshot());
-  await intentar('resumen-tabla', async () => { await tarjeta(/^Ventas por semana/).getByLabel(/ver como tabla/).click(); return tarjeta(/^Ventas por semana/).screenshot(); });
+  await intentar('resumen-horas', () => tarjeta(/^El pico es/).screenshot());
+  await intentar('resumen-tabla', async () => { await tarjeta(/meta/).getByLabel(/ver como tabla/).click(); await pg.mouse.move(1, 1); await pg.waitForTimeout(400); return tarjeta(/meta/).screenshot(); });
 
+  await pg.setViewportSize({ width: 400, height: 1700 });
   await ir('/registrar');
   const form = pg.locator('form.MuiCard-root');
   await intentar('registrar-vacio', () => form.screenshot());
+  await intentar('registrar-produccion', async () => {
+    await pg.getByRole('button', { name: 'Producción', exact: true }).click(); await pg.getByRole('button', { name: /^6 kg/ }).click(); await pg.getByRole('button', { name: '500', exact: true }).click();
+    await pg.evaluate(() => document.activeElement?.blur()); await pg.mouse.move(1, 1); await pg.waitForTimeout(400); return form.screenshot();
+  });
   await pg.setViewportSize({ width: 400, height: 1010 });
   await intentar('registrar-venta', async () => {
     await pg.getByRole('button', { name: 'Venta', exact: true }).click(); await pg.getByRole('button', { name: /^3 kg/ }).click(); await pg.getByRole('button', { name: '50', exact: true }).click();
@@ -109,11 +116,13 @@ async function retratar(modo) {
   await intentar('registrar-especial', async () => { await pg.getByRole('textbox', { name: 'Cantidad de bolsas' }).fill('5'); await pg.getByRole('button', { name: 'Especial', exact: true }).click(); await pg.getByRole('button', { name: 'Bolsa defectuosa' }).click(); await pg.waitForTimeout(400); return form.screenshot(); });
 
   await ir('/movimientos');
+  await intentar('movimientos-anular', async () => { await pg.getByRole('button', { name: 'Anular movimiento' }).nth(3).click(); await pg.locator('.MuiDialog-paper').getByLabel('Motivo').fill('Se registró dos veces'); return dialogo(); });
+  await ir('/movimientos');
   await intentar('movimientos-corregir', async () => {
     await pg.getByRole('button', { name: /corregir/i }).nth(1).click(); await pg.waitForTimeout(300);
     const d = pg.locator('.MuiDialog-paper'); await d.getByLabel('Cantidad correcta').fill('25'); await d.getByLabel('Motivo').fill('Se escribió mal la cantidad');
     const png = await dialogo();
-    if (modo === 'light') { await d.getByRole('button', { name: 'Guardar corrección' }).click(); await d.waitFor({ state: 'detached' }); }
+    await d.getByRole('button', { name: 'Guardar corrección' }).click(); await d.waitFor({ state: 'detached' });
     return png;
   });
   await ir('/movimientos');
@@ -133,7 +142,7 @@ async function retratar(modo) {
   // Vistas completas, solo para revisar.
   for (const [w, h] of [[400, 860], [1366, 820]]) for (const r of ['resumen', 'registrar', 'movimientos', 'distribuidores', 'metas', 'ayuda']) {
     await pg.setViewportSize({ width: w, height: h }); await ir(`/${r}`);
-    if (r === 'ayuda') { const n = await pg.getByRole('tab').count(); for (let i = 0; i < n; i++) { await pg.getByRole('tab').nth(i).click(); await pg.waitForTimeout(700); const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (sobra > 0) console.log('SE SALE', w, r, i, sobra); await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r}${i}-${modo}.webp`); } if (n) continue; }
+    if (r === 'ayuda') { const temas = pg.getByRole('group', { name: 'Secciones de la ayuda' }).getByRole('button'); const n = await temas.count(); for (let i = 0; i < n; i++) { await temas.nth(i).click(); await pg.waitForTimeout(700); const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (sobra > 0) console.log('SE SALE', w, r, i, sobra); await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r}${i}-${modo}.webp`); } if (n) continue; }
     const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (sobra > 0) console.log('SE SALE', w, r, sobra);
     await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r}-${modo}.webp`);
@@ -141,5 +150,4 @@ async function retratar(modo) {
   await nav.close();
 }
 
-await sembrar();
-for (const modo of ['light', 'dark']) await retratar(modo);
+for (const modo of ['light', 'dark']) { await sembrar(); await retratar(modo); }

@@ -30,7 +30,7 @@ export function Tarjeta({ titulo, sub, filtros, tabla, children }: { titulo: str
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h3" component="h2">{titulo}</Typography>
-            {sub && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{sub}</Typography>}
+            {sub && <Typography component="div" variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{sub}</Typography>}
           </Box>
           {tabla && <IconButton onClick={() => setVerTabla(!verTabla)} aria-label={`${titulo}: ver como tabla`} aria-pressed={verTabla} sx={{ mt: -1, mr: -1 }}><IconoTabla /></IconButton>}
         </Box>
@@ -106,6 +106,7 @@ export function SelectorMes({ mes, meses, alCambiar }: { mes: string; meses: str
 export function Cambio({ ahora, antes }: { ahora: number; antes: number }) {
   if (antes <= 0) return null;
   const p = Math.round(((ahora - antes) / antes) * 100);
+  if (p === 0) return <Chip size="small" variant="outlined" label="igual" />;
   return <Chip size="small" variant="outlined" color={p >= 0 ? 'success' : 'error'} icon={p >= 0 ? <IconoSube /> : <IconoBaja />} label={`${p >= 0 ? '+' : '−'}${Math.abs(p)} %`} />;
 }
 

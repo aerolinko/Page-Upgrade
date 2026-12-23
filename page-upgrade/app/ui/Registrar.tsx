@@ -126,7 +126,7 @@ export function Registrar({ existencia, distribuidores }: { existencia: Record<P
         {clase === 'venta' && <Campo parte="comprador" nombre="Comprador" falta={falta('comprador')} sigue={siguiente === 'comprador'}><Autocomplete options={[TIENDA, ...distribuidores]} value={comprador} openOnFocus onChange={(_e, v) => setComprador(v)} getOptionLabel={(o) => o.nombre} getOptionKey={(o) => o.id} isOptionEqualToValue={(a, b) => a.id === b.id}
           noOptionsText="No hay un distribuidor activo con ese nombre" renderInput={(p) => <TextField {...p} placeholder="Toca para elegir" slotProps={{ htmlInput: { ...p.inputProps, 'aria-label': 'Comprador' } }} />} /></Campo>}
       </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: { xs: 2, sm: 3 }, bgcolor: 'var(--fondo-resumen)', borderTop: { xs: 1, lg: 0 }, borderLeft: { xs: 0, lg: 1 }, borderColor: 'divider' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: { xs: 2, sm: 3 }, bgcolor: 'var(--fondo-resumen)', borderStyle: 'solid', borderWidth: { xs: '1px 0 0', lg: '0 0 0 1px' }, borderColor: 'divider' }}>
         <Typography variant="h3" component="h2">Antes de guardar</Typography>
         <Renglon nombre="Movimiento">{nombreClase}</Renglon>
         {clase === 'venta' && <Renglon nombre="Comprador">{comprador && (comprador.id ? comprador.nombre : 'Tienda')}</Renglon>}

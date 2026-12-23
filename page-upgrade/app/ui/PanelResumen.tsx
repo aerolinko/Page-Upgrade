@@ -192,7 +192,7 @@ export function Compradores({ r, mes, selector }: { r: Resumen; mes: string; sel
   const todos = r.compradores(mes, peso, true), filas = quien === 'todos' ? todos : todos.filter((d) => d.id !== 0);
   const total = todos.reduce((s, d) => s + d.ahora, 0), dist = todos.reduce((s, d) => s + (d.id ? d.ahora : 0), 0);
   return (
-    <Tarjeta titulo={quien === 'todos' ? `Los distribuidores mueven ${total ? Math.round((dist / total) * 100) : 0} % de las ventas` : `Los distribuidores compraron ${nf(dist)} bolsas`}
+    <Tarjeta titulo={quien === 'todos' ? `Los distribuidores mueven ${total ? Math.round((dist / total) * 100) : 0}\u00a0% de las ventas` : `Los distribuidores compraron ${nf(dist)} bolsas`}
       sub={`${mesLargo(mes)}, bolsas${peso === 'ambos' ? '' : ` de ${peso} kg`} por comprador.`}
       filtros={<>{selector}<FiltroBolsa valor={peso} alCambiar={setPeso} /><Opciones nombre="Compradores" valor={quien} lista={[['todos', 'Todos'], ['particulares', 'Particulares']]} alCambiar={setQuien} /></>}
       tabla={{ titulos: ['Comprador', 'Este mes', 'Mes anterior'], filas: filas.map((d) => [d.nombre, nf(d.ahora), nf(d.antes)]) }}>
