@@ -22,6 +22,7 @@ export interface Acciones { corregir: (m: Movimiento) => void; anular: (m: Movim
 
 export function TablaMovimientos({ filas, acciones, detalle }: { filas: Movimiento[]; acciones?: Acciones; detalle?: boolean }) {
   if (!filas.length) return <Typography sx={{ py: 3 }}>Ningún movimiento coincide con estos filtros.</Typography>;
+  const conRegistro = detalle && filas.some((m) => m.registro); // los movimientos del panel anterior no guardaban quién los hizo
   const botones = (m: Movimiento) => m.anulado
     ? <Tooltip title={m.anulado} enterTouchDelay={0}><Chip size="small" icon={<IconoAnular />} label="Anulado" /></Tooltip>
     : acciones && <Box sx={{ whiteSpace: 'nowrap' }}>
@@ -35,13 +36,13 @@ export function TablaMovimientos({ filas, acciones, detalle }: { filas: Movimien
         <Table>
           <TableHead><TableRow>
             <TableCell>Fecha</TableCell><TableCell>Hora</TableCell><TableCell>Tipo</TableCell><TableCell align="right">Cantidad</TableCell><TableCell>Bolsa</TableCell><TableCell>Comprador</TableCell>
-            {detalle && <><TableCell>Registró</TableCell><TableCell /></>}
+            {conRegistro && <TableCell>Registró</TableCell>}{detalle && <TableCell />}
           </TableRow></TableHead>
           <TableBody>{filas.map((m) => (
             <TableRow key={m.id} hover>
               <TableCell sx={tachado(m)}>{fechaLarga(m.fecha)}</TableCell><TableCell sx={{ whiteSpace: 'nowrap', ...tachado(m) }}>{m.hora}</TableCell><TableCell><Tipo m={m} /></TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, ...tachado(m) }}>{cantidad(m)}</TableCell><TableCell sx={tachado(m)}>{m.peso} kg</TableCell><TableCell sx={tachado(m)}>{m.comprador}</TableCell>
-              {detalle && <><TableCell>{m.registro}</TableCell><TableCell align="right" sx={{ py: 0.5 }}>{botones(m)}</TableCell></>}
+              {conRegistro && <TableCell>{m.registro || '—'}</TableCell>}{detalle && <TableCell align="right" sx={{ py: 0.5 }}>{botones(m)}</TableCell>}
             </TableRow>
           ))}</TableBody>
         </Table>
