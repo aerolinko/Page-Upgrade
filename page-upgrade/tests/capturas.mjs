@@ -59,7 +59,7 @@ async function retratar(modo) {
   const nav = await chromium.launch({ channel: 'chrome' });
   const cx = await nav.newContext({ viewport: { width: 400, height: 1700 }, deviceScaleFactor: 2, colorScheme: modo, reducedMotion: 'reduce', locale: 'es-VE', timezoneId: 'America/Caracas' });
   const pg = await cx.newPage();
-  pg.on('pageerror', (e) => console.log('ERROR DE PÁGINA', modo, e.message));
+  pg.on('pageerror', (e) => console.log('ERROR DE PÁGINA', modo, pg.url(), pg.viewportSize().width, e.message.slice(0, 120)));
   pg.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLA', modo, pg.url(), m.text().slice(0, 400)); });
   mkdirSync(`${SALIDA}/revision`, { recursive: true });
   const guardar = (nombre, png) => sharp(png).webp({ quality: 84 }).toFile(`${SALIDA}/${nombre}${modo === 'dark' ? '-oscuro' : ''}.webp`);
