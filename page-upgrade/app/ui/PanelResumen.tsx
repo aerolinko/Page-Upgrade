@@ -158,7 +158,7 @@ function Flujo({ r }: { r: Resumen }) {
     if (cual === 'a') { setA(d); if (d > b) setB(d); } else { setB(d); if (d < a) setA(d); }
   };
   const largo = a.slice(0, 4) !== b.slice(0, 4) || a.slice(0, 4) !== hoy.slice(0, 4);
-  const campo = { slotProps: { textField: { size: 'small' as const, sx: { width: { xs: '100%', sm: 170 } } } }, format: 'dd/MM/yyyy', views: ['year', 'month', 'day'] as const, openTo: 'day' as const, minDate: aFecha(desde), maxDate: aFecha(hoy) };
+  const campo = { slotProps: { textField: { size: 'small' as const, sx: { width: { xs: '100%', sm: 170 } } } }, format: 'dd/MM/yyyy', views: ['month', 'year', 'day'] as const, openTo: 'day' as const, minDate: aFecha(desde), maxDate: aFecha(hoy) };
   return (
     <Tarjeta titulo={entra >= sale ? 'La producción cubrió la salida' : 'Salió más de lo que se produjo'}
       sub={`Entraron ${nf(entra)} y salieron ${nf(sale)} bolsas${peso === 'ambos' ? '' : ` de ${peso} kg`}, del ${largo ? fechaLarga(a) : fechaCorta(a)} al ${largo ? fechaLarga(b) : fechaCorta(b)}.`}
