@@ -23,7 +23,7 @@ export const tema = createTheme({
       },
     },
   },
-  shape: { borderRadius: 12 },
+  shape: { borderRadius: 8 },
   typography: {
     fontFamily: 'var(--fuente-texto), Roboto, system-ui, sans-serif',
     h1: { fontFamily: 'var(--fuente-titulo), sans-serif', fontWeight: 600, fontSize: '2rem', lineHeight: 1.15 },
@@ -35,7 +35,7 @@ export const tema = createTheme({
   components: {
     MuiCard: { defaultProps: { variant: 'outlined' } },
     MuiCardContent: { styleOverrides: { root: { padding: 20, '&:last-child': { paddingBottom: 20 } } } },
-    MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 22, minHeight: 44, paddingInline: 20 } } },
+    MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { borderRadius: 8, minHeight: 44, paddingInline: 20 } } },
     MuiToggleButton: { styleOverrides: { root: { textTransform: 'none', paddingInline: 14, minHeight: 40, color: 'inherit', lineHeight: 1.3, whiteSpace: 'nowrap' } } },
     MuiToggleButtonGroup: { styleOverrides: { root: { maxWidth: '100%' } } },
     MuiTableCell: { styleOverrides: { head: { fontWeight: 600, whiteSpace: 'nowrap' } } },
