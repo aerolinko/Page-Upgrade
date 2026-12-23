@@ -35,6 +35,7 @@ jobs:
           npx --yes wait-on@8 -t 60000 tcp:3000
           node tests/capturas.mjs || { cat servidor.log; exit 1; }
           cat servidor.log
+          node tests/diag.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
