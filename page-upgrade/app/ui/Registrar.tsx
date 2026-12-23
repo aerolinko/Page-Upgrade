@@ -18,7 +18,7 @@ import { useState, type ReactNode } from 'react';
 import { cantidadValida, MAX_CANTIDAD, MOTIVOS, nf, PESOS, PRODUCCION, VENTA, type Peso } from '../lib/dominio.ts';
 import { useSesion } from './Armazon';
 import { enviar } from './enviar';
-import { IconoBien, IconoDefecto, IconoInfo, IconoProduccion, IconoRegalo, IconoVenta } from './iconos';
+import { IconoBien, IconoDefecto, IconoEspecial, IconoInfo, IconoProduccion, IconoRegalo, IconoVenta } from './iconos';
 
 const TIENDA = { id: 0, nombre: 'Tienda (venta directa)' };
 type Comprador = typeof TIENDA;
@@ -60,7 +60,7 @@ export function Registrar({ existencia, distribuidores }: { existencia: Record<P
     <Grid container spacing={2} component="form" onSubmit={(e: { preventDefault: () => void }) => { e.preventDefault(); if (listo && !guardando && !soloLectura) void guardar(); }}>
       <Grid size={{ xs: 12, lg: 7 }}>
         <Card><CardContent sx={{ display: 'grid', gap: 2.5 }}>
-          <Fila nombre="Tipo de movimiento" valor={clase} alCambiar={setClase} lista={[['produccion', 'Producción', <IconoProduccion key="p" />], ['venta', 'Venta', <IconoVenta key="v" />], ['especial', 'Especial', <IconoDefecto key="e" />]]} />
+          <Fila nombre="Tipo de movimiento" valor={clase} alCambiar={setClase} lista={[['produccion', 'Producción', <IconoProduccion key="p" />], ['venta', 'Venta', <IconoVenta key="v" />], ['especial', 'Especial', <IconoEspecial key="e" />]]} />
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25 }} role="group" aria-label="Tamaño de bolsa">
             {PESOS.map((p) => (
               <Card key={p} sx={{ borderWidth: 2, borderColor: peso === p ? 'primary.main' : 'divider', bgcolor: peso === p ? 'action.selected' : undefined }}>
