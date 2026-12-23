@@ -72,7 +72,7 @@ test('base de datos', { skip: !activa }, async (t) => {
     assert.deepEqual(await stock(), [50, 45]);
     const m = await leerMovimientos({ tipo: 'venta', peso: '3', mes: 0, anio: 0, buscar: '', anulados: true, pagina: 1 });
     assert.equal(m.filas.length, 2);
-    assert.match(m.filas[1].anulado ?? '', /error de conteo \(ana\)/);
+    assert.equal(m.filas[1].anulado, 'error de conteo');
   });
 
   await t.test('la meta ya no se cumple con ventas de otro año', async () => {
