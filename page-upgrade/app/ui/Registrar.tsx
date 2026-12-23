@@ -16,7 +16,7 @@ import { useState, type ReactNode } from 'react';
 import { cantidadValida, MAX_CANTIDAD, MOTIVOS, nf, PESOS, PRODUCCION, VENTA, type Peso } from '../lib/dominio.ts';
 import { useSesion } from './Armazon';
 import { enviar } from './enviar';
-import { IconoBien, IconoDefecto, IconoEspecial, IconoProduccion, IconoRegalo, IconoVenta } from './iconos';
+import { IconoDefecto, IconoEspecial, IconoProduccion, IconoRegalo, IconoVenta } from './iconos';
 
 const TIENDA = { id: 0, nombre: 'Tienda (venta directa)' };
 type Comprador = typeof TIENDA;
@@ -26,17 +26,18 @@ const BORDE = { borderColor: 'divider', color: 'text.primary' };
 type Parte = 'tipo' | 'peso' | 'cantidad' | 'comprador' | 'motivo';
 const PIDE: Record<Parte, string> = { tipo: 'Elige el tipo de movimiento', peso: 'Elige el tamaño de bolsa', cantidad: 'Escribe la cantidad', comprador: 'Elige el comprador', motivo: 'Elige el motivo' };
 
-/** Mientras falte, la parte se ve ámbar y dice qué hacer. Al llenarla vuelve a su color y lleva una marca. */
-function Campo({ parte, nombre, falta, mal, children }: { parte: Parte; nombre: string; falta: boolean; mal?: boolean; children: ReactNode }) {
-  const pendiente = {
-    '& .MuiToggleButton-root, & .MuiOutlinedInput-root, & .MuiButton-root, & .elegible': { bgcolor: 'var(--fondo-falta)' },
-    '& .MuiToggleButton-root, & .MuiOutlinedInput-notchedOutline, & .MuiButton-root, & .elegible': { borderColor: 'var(--borde-falta)' },
+const ELEGIDO = { bgcolor: 'var(--elegido)', color: '#fff', borderColor: 'var(--elegido)', '&:hover': { bgcolor: 'var(--elegido)' } };
+
+/** Solo azul y gris: lo elegido va en azul lleno y la parte que sigue lleva el borde azul. El rojo queda para los errores. */
+function Campo({ parte, nombre, falta, sigue, mal, children }: { parte: Parte; nombre: string; falta: boolean; sigue: boolean; mal?: boolean; children: ReactNode }) {
+  const activa = {
+    '& .MuiToggleButton-root, & .MuiOutlinedInput-notchedOutline, & .MuiButton-root, & .elegible': { borderColor: 'var(--borde-sigue)' },
   };
   return (
-    <Box id={`parte-${parte}`} role="group" aria-label={falta ? `${nombre}. ${PIDE[parte]}` : nombre} sx={falta ? pendiente : undefined}>
+    <Box id={`parte-${parte}`} role="group" aria-label={falta ? `${nombre}. ${PIDE[parte]}` : nombre} sx={sigue ? activa : undefined}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.75, minHeight: 24 }}>
         <Typography sx={{ fontWeight: 600 }}>{nombre}</Typography>
-        {falta ? <Typography variant="body2" sx={{ fontWeight: 600, color: 'warning.main' }}>{PIDE[parte].split(' ')[0]} {parte === 'cantidad' ? 'cuántas' : 'uno'}</Typography> : mal ? <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>Revisa</Typography> : <IconoBien sx={{ fontSize: 20, color: 'success.main' }} />}
+        {falta ? <Typography variant="body2" sx={{ fontWeight: sigue ? 600 : 400, color: sigue ? 'primary.main' : 'text.secondary' }}>{parte === 'cantidad' ? 'Escribe cuántas' : 'Elige uno'}</Typography> : mal ? <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>Revisa</Typography> : null}
       </Box>
       {children}
     </Box>
@@ -44,16 +45,15 @@ function Campo({ parte, nombre, falta, mal, children }: { parte: Parte; nombre: 
 }
 
 function Fila<T extends string>({ valor, lista, nombre, alCambiar }: { valor: T | null; lista: readonly (readonly [T, string, ReactNode])[]; nombre: string; alCambiar: (v: T) => void }) {
-  const elegido = { bgcolor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main' } };
   return (
     <ToggleButtonGroup exclusive fullWidth value={valor} aria-label={nombre} onChange={(_e, v: T | null) => { if (v !== null) alCambiar(v); }}>
-      {lista.map(([v, t, icono]) => <ToggleButton key={v} value={v} sx={{ flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0.25, sm: 1 }, px: 0.5, minHeight: 48, fontSize: { xs: '0.875rem', sm: '0.95rem' }, '& svg': { fontSize: 20 }, '&.Mui-selected': elegido }}>{icono}{t}</ToggleButton>)}
+      {lista.map(([v, t, icono]) => <ToggleButton key={v} value={v} sx={{ flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0.25, sm: 1 }, px: 0.5, minHeight: 48, fontSize: { xs: '0.875rem', sm: '0.95rem' }, '& svg': { fontSize: 20 }, '&.Mui-selected': ELEGIDO }}>{icono}{t}</ToggleButton>)}
     </ToggleButtonGroup>
   );
 }
 
 const Renglon = ({ nombre, children }: { nombre: string; children: ReactNode }) => (
-  <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}><Typography color="text.secondary">{nombre}</Typography>{children ? <Typography sx={{ fontWeight: 500, textAlign: 'right' }}>{children}</Typography> : <Typography sx={{ fontWeight: 500, color: 'warning.main' }}>Falta</Typography>}</Box>
+  <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}><Typography color="text.secondary">{nombre}</Typography>{children ? <Typography sx={{ fontWeight: 500, textAlign: 'right' }}>{children}</Typography> : <Typography color="text.secondary">Falta</Typography>}</Box>
 );
 
 export function Registrar({ existencia, distribuidores }: { existencia: Record<Peso, number>; distribuidores: Comprador[] }) {
@@ -96,21 +96,21 @@ export function Registrar({ existencia, distribuidores }: { existencia: Record<P
     <Card component="form" onSubmit={(e: { preventDefault: () => void }) => { e.preventDefault(); if (listo && !guardando && !soloLectura) void guardar(); }}
       sx={{ mb: { xs: 5, md: 0 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1.6fr) minmax(0, 1fr)' } }}>
       <Box sx={{ display: 'grid', gap: 3, alignContent: 'start', p: { xs: 2, sm: 3 } }}>
-        <Campo parte="tipo" nombre="Tipo de movimiento" falta={falta('tipo')}>
+        <Campo parte="tipo" nombre="Tipo de movimiento" falta={falta('tipo')} sigue={siguiente === 'tipo'}>
           <Fila nombre="Tipo de movimiento" valor={clase} alCambiar={elegirClase} lista={[['produccion', 'Producción', <IconoProduccion key="p" />], ['venta', 'Venta', <IconoVenta key="v" />], ['especial', 'Especial', <IconoEspecial key="e" />]]} />
         </Campo>
-        <Campo parte="peso" nombre="Tamaño de bolsa" falta={falta('peso')}>
+        <Campo parte="peso" nombre="Tamaño de bolsa" falta={falta('peso')} sigue={siguiente === 'peso'}>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
             {PESOS.map((p) => (
-              <Card key={p} className="elegible" sx={{ borderColor: peso === p ? 'primary.main' : 'divider', bgcolor: peso === p ? 'action.selected' : undefined, boxShadow: peso === p ? 'inset 0 0 0 1px var(--mui-palette-primary-main)' : undefined }}>
+              <Card key={p} className="elegible" sx={peso === p ? ELEGIDO : undefined}>
                 <CardActionArea onClick={() => setPeso(p)} aria-pressed={peso === p} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 0.5, px: { xs: 1.5, sm: 2 }, minHeight: 56, whiteSpace: 'nowrap' }}>
-                  <Typography component="span" sx={{ fontWeight: 600, fontSize: '1.0625rem' }}>{p} kg</Typography><Typography component="span" variant="body2" color="text.secondary">Hay {nf(existencia[p])}</Typography>
+                  <Typography component="span" sx={{ fontWeight: 600, fontSize: '1.0625rem' }}>{p} kg</Typography><Typography component="span" variant="body2" sx={{ color: peso === p ? 'inherit' : 'text.secondary' }}>Hay {nf(existencia[p])}</Typography>
                 </CardActionArea>
               </Card>
             ))}
           </Box>
         </Campo>
-        <Campo parte="cantidad" nombre="Cantidad de bolsas" falta={falta('cantidad')} mal={mal !== ''}>
+        <Campo parte="cantidad" nombre="Cantidad de bolsas" falta={falta('cantidad')} sigue={siguiente === 'cantidad'} mal={mal !== ''}>
           <Box sx={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 56px' }}>
             <Button variant="outlined" onClick={() => mas(-10)} aria-label="Restar 10" sx={{ ...BORDE, minWidth: 0, px: 0, borderRadius: '8px 0 0 8px', borderRight: 0 }}>−10</Button>
             <TextField value={texto} onChange={(e) => setTexto(e.target.value.replace(/\D/g, '').slice(0, 5))} autoComplete="off" placeholder="Escribe aquí" error={mal !== ''} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 0 }, '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' } }}
@@ -119,11 +119,11 @@ export function Registrar({ existencia, distribuidores }: { existencia: Record<P
           </Box>
           <Typography id="aviso-cantidad" role="status" variant="body2" sx={{ color: 'error.main', mt: mal ? 0.75 : 0 }}>{mal}</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, mt: 1 }}>
-            {[20, 50, 100, 500].map((n) => <Button key={n} variant="outlined" aria-pressed={q === n} onClick={() => setTexto(String(n))} sx={{ ...BORDE, minWidth: 0, px: 0, ...(q === n ? { borderColor: 'primary.main', bgcolor: 'action.selected' } : {}) }}>{n}</Button>)}
+            {[20, 50, 100, 500].map((n) => <Button key={n} variant="outlined" aria-pressed={q === n} onClick={() => setTexto(String(n))} sx={{ ...BORDE, minWidth: 0, px: 0, ...(q === n ? ELEGIDO : {}) }}>{n}</Button>)}
           </Box>
         </Campo>
-        {clase === 'especial' && <Campo parte="motivo" nombre="Motivo" falta={falta('motivo')}><Fila nombre="Motivo" valor={motivo} alCambiar={setMotivo} lista={[[MOTIVOS[0], 'Bolsa defectuosa', <IconoDefecto key="d" />], [MOTIVOS[1], 'Evento o regalo', <IconoRegalo key="r" />]]} /></Campo>}
-        {clase === 'venta' && <Campo parte="comprador" nombre="Comprador" falta={falta('comprador')}><Autocomplete options={[TIENDA, ...distribuidores]} value={comprador} openOnFocus onChange={(_e, v) => setComprador(v)} getOptionLabel={(o) => o.nombre} getOptionKey={(o) => o.id} isOptionEqualToValue={(a, b) => a.id === b.id}
+        {clase === 'especial' && <Campo parte="motivo" nombre="Motivo" falta={falta('motivo')} sigue={siguiente === 'motivo'}><Fila nombre="Motivo" valor={motivo} alCambiar={setMotivo} lista={[[MOTIVOS[0], 'Bolsa defectuosa', <IconoDefecto key="d" />], [MOTIVOS[1], 'Evento o regalo', <IconoRegalo key="r" />]]} /></Campo>}
+        {clase === 'venta' && <Campo parte="comprador" nombre="Comprador" falta={falta('comprador')} sigue={siguiente === 'comprador'}><Autocomplete options={[TIENDA, ...distribuidores]} value={comprador} openOnFocus onChange={(_e, v) => setComprador(v)} getOptionLabel={(o) => o.nombre} getOptionKey={(o) => o.id} isOptionEqualToValue={(a, b) => a.id === b.id}
           noOptionsText="No hay un distribuidor activo con ese nombre" renderInput={(p) => <TextField {...p} placeholder="Toca para elegir" slotProps={{ htmlInput: { ...p.inputProps, 'aria-label': 'Comprador' } }} />} /></Campo>}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: { xs: 2, sm: 3 }, bgcolor: 'var(--fondo-resumen)', borderTop: { xs: 1, lg: 0 }, borderLeft: { xs: 0, lg: 1 }, borderColor: 'divider' }}>
@@ -144,7 +144,7 @@ export function Registrar({ existencia, distribuidores }: { existencia: Record<P
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: { md: 'auto' }, position: { xs: 'fixed', md: 'static' }, inset: 'auto 0 calc(64px + env(safe-area-inset-bottom)) 0', zIndex: 1090, p: { xs: 1.25, md: 0 }, px: { xs: 2, md: 0 }, bgcolor: { xs: 'background.paper', md: 'transparent' }, borderTop: { xs: 1, md: 0 }, borderColor: { xs: 'divider' } }}>
           <Typography component="div" variant="body2" color="text.secondary" sx={{ flex: 1, display: { md: 'none' } }}>{finalNombre}{peso && `, ${peso} kg`}<Typography component="b" sx={{ display: 'block', fontWeight: 700, color: finalColor }}>{final}</Typography></Typography>
           {siguiente
-            ? <Button key="falta" variant="outlined" color="warning" onClick={() => irA(siguiente)} sx={{ flex: { xs: 1.8, md: 1 }, minHeight: 48, px: 1, bgcolor: 'var(--fondo-falta)', borderColor: 'var(--borde-falta)', lineHeight: 1.2 }}>{PIDE[siguiente]}</Button>
+            ? <Button key="falta" variant="outlined" onClick={() => irA(siguiente)} sx={{ flex: { xs: 1.8, md: 1 }, minHeight: 48, px: 1, bgcolor: 'background.paper', borderColor: 'var(--borde-sigue)', lineHeight: 1.2 }}>{PIDE[siguiente]}</Button>
             : <Button key="guardar" type="submit" variant="contained" disabled={!listo || guardando || soloLectura} sx={{ flex: { xs: 1.8, md: 1 }, minHeight: 48 }}>{boton}</Button>}
         </Box>
       </Box>
