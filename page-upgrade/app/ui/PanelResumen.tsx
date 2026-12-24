@@ -21,7 +21,6 @@ import {
   type DatosResumen, type FiltroPeso, type Peso,
 } from '../lib/dominio.ts';
 import { BarrasCompradores, BarrasCuentas, GraficaFlujo, GraficaMeta, GraficaSemanas, MapaHoras, pico } from './graficas';
-import { IconoMas } from './iconos';
 import { Cambio, Curva, FiltroBolsa, Opciones, SelectorMes, Tarjeta } from './piezas';
 import { TablaMovimientos } from './TablaMovimientos';
 
@@ -37,14 +36,11 @@ export function PanelResumen({ datos }: { datos: DatosResumen }) {
 
   return (
     <LocalizationProvider adapterLocale={es} dateAdapter={AdapterDateFns} localeText={esES.components.MuiLocalizationProvider.defaultProps.localeText}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h2" component="p" sx={{ '&::first-letter': { textTransform: 'uppercase' } }}>{DIAS[diaSemana(hoy)]} {diaDelMes(hoy)} de {nombreMes(hoy)}</Typography>
-        <Button component={Link} href="/registrar" variant="contained" startIcon={<IconoMas />}>Registrar</Button>
-      </Box>
+      <Typography variant="h2" component="p" sx={{ '&::first-letter': { textTransform: 'uppercase' } }}>{DIAS[diaSemana(hoy)]} {diaDelMes(hoy)} de {nombreMes(hoy)}</Typography>
 
       <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', '&:empty': { display: 'none' } }}>
         {dias.filter((x) => x.d !== null && x.d < 6).map(({ p, d }) => (
-          <Alert key={p} severity={(d ?? 0) < 3 ? 'error' : 'warning'}>Las bolsas de {p} kg alcanzan para {dec(d ?? 0)} días. <Link href="/registrar" style={{ color: 'inherit' }}>Registrar producción</Link></Alert>
+          <Alert key={p} severity={(d ?? 0) < 3 ? 'error' : 'warning'}>Las bolsas de {p} kg alcanzan para {dec(d ?? 0)} días.</Alert>
         ))}
         {meta !== null && cierre < meta && <Alert severity="info">Al ritmo actual, {nombreMes(actual)} cierra {nf(meta - cierre)} bolsas por debajo de la meta. <Link href="/metas" style={{ color: 'inherit' }}>Ver metas</Link></Alert>}
       </Box>
