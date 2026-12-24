@@ -91,8 +91,6 @@ async function retratar(modo) {
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     return png;
   });
-  await intentar('resumen-mes', async () => { const s = pg.locator('section[aria-labelledby=titulo-mes]'); await s.scrollIntoViewIfNeeded(); return tramo(s, tarjeta(/^Ventas por semana/)); });
-  await intentar('resumen-compradores', () => tarjeta(/distribuidores mueven/).screenshot());
   await intentar('resumen-horas', () => tarjeta(/^El pico es/).screenshot());
   await intentar('resumen-tabla', async () => { await tarjeta(/meta/).getByLabel(/ver como tabla/).click(); await pg.mouse.move(1, 1); await pg.waitForTimeout(400); return tarjeta(/meta/).screenshot(); });
 
@@ -128,6 +126,21 @@ async function retratar(modo) {
   await ir('/movimientos');
   await intentar('movimientos-lista', () => pg.screenshot({ clip: { x: 0, y: 60, width: 400, height: 1000 } }));
 
+  await pg.setViewportSize({ width: 400, height: 3000 });
+  await ir('/reportes');
+  await intentar('reportes-anio', () => pg.screenshot({ clip: { x: 0, y: 60, width: 400, height: 760 } }));
+  await pg.getByRole('link', { name: /noviembre/i }).first().click(); await pg.waitForURL('**/reportes/2*'); await pg.waitForTimeout(900);
+  await intentar('reportes-mes', () => tramo(pg.getByRole('link', { name: 'Todos los meses' }), tarjeta(/^Ventas acumuladas/)));
+  await intentar('reportes-compradores', () => tarjeta(/distribuidores mueven/).screenshot());
+  await intentar('reportes-pdf', async () => {
+    const [d] = await Promise.all([pg.waitForEvent('download'), pg.getByRole('button', { name: 'Descargar PDF' }).click()]);
+    console.log('PDF', d.suggestedFilename());
+    await d.saveAs(`${SALIDA}/reporte.pdf`);
+    execFileSync('pdftoppm', ['-r', '96', '-png', '-singlefile', `${SALIDA}/reporte.pdf`, `${SALIDA}/reporte`]);
+    return readFileSync(`${SALIDA}/reporte.png`);
+  });
+  await pg.setViewportSize({ width: 400, height: 1700 });
+
   await ir('/distribuidores');
   await intentar('distribuidores-tarjetas', () => pg.screenshot({ clip: { x: 0, y: 60, width: 400, height: 620 } }));
   await intentar('distribuidores-ficha', async () => { await pg.locator('.MuiCardActionArea-root').first().click(); return dialogo(); });
@@ -140,12 +153,12 @@ async function retratar(modo) {
   await intentar('metas-definir', async () => { await pg.getByRole('button', { name: 'Definir meta' }).click(); return dialogo(); });
 
   // Vistas completas, solo para revisar.
-  for (const [w, h] of [[400, 860], [1366, 820]]) for (const r of ['resumen', 'registrar', 'movimientos', 'distribuidores', 'metas', 'ayuda']) {
+  for (const [w, h] of [[400, 860], [1366, 820]]) for (const r of ['resumen', 'registrar', 'movimientos', 'reportes', `reportes/${sumarDias(ahoraEnCaracas().fecha, -40).slice(0, 7)}`, 'distribuidores', 'metas', 'ayuda']) {
     await pg.setViewportSize({ width: w, height: h }); await ir(`/${r}`);
     if (r === 'ayuda') { const temas = pg.getByRole('group', { name: 'Secciones de la ayuda' }).getByRole('button'); const n = await temas.count(); for (let i = 0; i < n; i++) { await temas.nth(i).click(); await pg.evaluate(async () => { const l = [...document.querySelectorAll('main img')]; l.forEach((x) => { x.loading = 'eager'; }); await Promise.all(l.map((x) => x.decode())); }); const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (sobra > 0) console.log('SE SALE', w, r, i, sobra); await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r}${i}-${modo}.webp`); } if (n) continue; }
     const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (sobra > 0) console.log('SE SALE', w, r, sobra);
-    await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r}-${modo}.webp`);
+    await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r.replace('/', '_')}-${modo}.webp`);
   }
   await nav.close();
 }

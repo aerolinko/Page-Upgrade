@@ -18,8 +18,6 @@ const TEMAS: { nombre: string; titulo: string; intro?: string; puntos: Punto[] }
     ['resumen-dias', 'Días de hielo', 'Para cuántos días alcanza lo que hay, según lo que salió por día en las últimas dos semanas. El título dice qué tamaño se agota primero.'],
     ['resumen-flujo', 'Producción y ventas', 'Hacia arriba está lo que entra y hacia abajo lo que sale. Puedes ver solo las bolsas de 3 kg, solo las de 6 kg o ambas, en los últimos 7, 30 o 90 días. Abajo está la existencia al cierre de cada día.'],
     ['resumen-calendario', 'Elegir las fechas', 'Toca el calendario en “Desde” o en “Hasta” para ver el período que quieras. Toca el nombre del mes para escoger otro mes y otro año.'],
-    ['resumen-mes', 'Resultados de un mes', 'En el recuadro azul eliges el mes y el año, o tocas “Mes pasado”. Cambian las gráficas de ese recuadro: ventas por semana, compradores y de dónde sale la existencia.'],
-    ['resumen-compradores', 'Ventas por comprador', 'Compara lo que compró cada distribuidor y lo que vendió la tienda. Con “Particulares” quedan solo los distribuidores. La raya negra marca el mes anterior.'],
     ['resumen-horas', 'Horas de más venta', 'Mientras más oscuro el cuadro, más se vende ese día a esa hora. Es el promedio de las últimas 12 semanas.'],
     ['resumen-tabla', 'Ver los números', 'El botón con rayas de cada gráfica muestra los mismos datos en una tabla. Tócalo otra vez para volver a la gráfica. También puedes tocar la gráfica o deslizar el dedo de lado para ver los números de cada punto.'],
   ] },
@@ -34,6 +32,12 @@ const TEMAS: { nombre: string; titulo: string; intro?: string; puntos: Punto[] }
     ['movimientos-lista', 'Buscar un movimiento', 'Aquí está todo lo registrado. Puedes filtrar por tipo, tamaño, mes y año, o buscar por fecha, comprador o cantidad. Los anulados salen tachados.'],
     ['movimientos-corregir', 'Corregir', 'Toca el lápiz, escribe los datos correctos y el motivo. El original queda anulado y se crea uno nuevo. Solo pueden hacerlo administración y presidencia.'],
     ['movimientos-anular', 'Anular', 'Toca el círculo con la raya y escribe el motivo. El movimiento deja de contar en el inventario, pero no se borra. También es solo para administración y presidencia.'],
+  ] },
+  { nombre: 'Reportes', titulo: '¿Cómo funcionan los reportes?', intro: 'Aquí están los meses anteriores y el mes en curso.', puntos: [
+    ['reportes-anio', 'Ver los meses de un año', 'Cada tarjeta es un mes: lo que se vendió, su meta (la raya) y si se logró. Abajo está lo vendido cada día. Toca una para abrir su reporte.'],
+    ['reportes-mes', 'El reporte de un mes', 'Muestra cómo cerró el mes y lo compara con el anterior. Si el mes está en curso, se compara hasta la misma fecha. Cambia de mes con las listas o las flechas.'],
+    ['reportes-compradores', 'Ventas por comprador', 'Lo que compró cada distribuidor y lo que vendió la tienda. Con “Particulares” quedan solo los distribuidores. La raya negra marca el mes anterior.'],
+    ['reportes-pdf', 'Descargar en PDF', 'Toca “Descargar PDF” para guardar el reporte en una hoja tamaño carta, lista para enviar o imprimir.'],
   ] },
   { nombre: 'Distribuidores', titulo: '¿Cómo funcionan los distribuidores?', intro: 'En el teléfono, esta sección está en el menú de arriba a la izquierda.', puntos: [
     ['distribuidores-tarjetas', 'Ver a los distribuidores', 'Cada tarjeta muestra cuántas bolsas lleva este mes y si subió o bajó frente a los mismos días del mes anterior. La curva son sus últimas 12 semanas.'],

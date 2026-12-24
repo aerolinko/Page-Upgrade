@@ -18,7 +18,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { esJefe } from '../lib/dominio.ts';
-import { IconoAyuda, IconoCamion, IconoMenu, IconoMeta, IconoMovimientos, IconoRegistrar, IconoResumen, IconoSalir } from './iconos';
+import { IconoAyuda, IconoCamion, IconoMenu, IconoMeta, IconoMovimientos, IconoRegistrar, IconoReportes, IconoResumen, IconoSalir } from './iconos';
 
 interface Sesion { jefe: boolean; soloLectura: boolean; anulacion: boolean }
 const Contexto = createContext<Sesion>({ jefe: false, soloLectura: true, anulacion: false });
@@ -28,6 +28,7 @@ const PAGINAS = [
   { ruta: '/resumen', nombre: 'Resumen', Icono: IconoResumen, abajo: true },
   { ruta: '/registrar', nombre: 'Registrar', Icono: IconoRegistrar, abajo: true },
   { ruta: '/movimientos', nombre: 'Movimientos', Icono: IconoMovimientos, abajo: true },
+  { ruta: '/reportes', nombre: 'Reportes', Icono: IconoReportes, abajo: true },
   { ruta: '/distribuidores', nombre: 'Distribuidores', Icono: IconoCamion, abajo: false },
   { ruta: '/metas', nombre: 'Metas', Icono: IconoMeta, abajo: true },
   { ruta: '/ayuda', nombre: 'Ayuda', Icono: IconoAyuda, abajo: false },
@@ -40,7 +41,7 @@ async function salir() {
 }
 
 export function Armazon({ usuario, rol, soloLectura, anulacion, children }: { usuario: string; rol: string; soloLectura: boolean; anulacion: boolean; children: ReactNode }) {
-  const ruta = usePathname(), [abierto, setAbierto] = useState(false);
+  const camino = usePathname(), actual = PAGINAS.find((p) => camino === p.ruta || camino.startsWith(`${p.ruta}/`)), ruta = actual?.ruta ?? camino, [abierto, setAbierto] = useState(false);
   const sesion = useMemo(() => ({ jefe: esJefe(rol), soloLectura, anulacion }), [rol, soloLectura, anulacion]);
   const renglon = { borderRadius: 6, minHeight: 46, color: '#fff', '& .MuiListItemIcon-root': { color: 'inherit', minWidth: 42 }, '&:hover': { bgcolor: 'rgba(255,255,255,.08)' }, '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'var(--barra-activa)' } };
 
@@ -74,7 +75,7 @@ export function Armazon({ usuario, rol, soloLectura, anulacion, children }: { us
           <AppBar position="sticky" color="inherit" elevation={0} sx={{ bgcolor: 'background.default', backgroundImage: 'none', borderBottom: 1, borderColor: 'divider' }}>
             <Toolbar sx={{ gap: 1 }}>
               <IconButton onClick={() => setAbierto(true)} edge="start" aria-label="Abrir menú" sx={{ display: { md: 'none' } }}><IconoMenu /></IconButton>
-              <Typography variant="h3" component="h1" noWrap>{PAGINAS.find((p) => p.ruta === ruta)?.nombre ?? 'Hielo Tía Ana'}</Typography>
+              <Typography variant="h3" component="h1" noWrap>{actual?.nombre ?? 'Hielo Tía Ana'}</Typography>
             </Toolbar>
           </AppBar>
           <Box component="main" sx={{ maxWidth: 1280, mx: 'auto', px: { xs: 2, md: 4 }, pt: { xs: 2, md: 3 }, pb: { xs: 13, md: 6 }, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
@@ -85,7 +86,7 @@ export function Armazon({ usuario, rol, soloLectura, anulacion, children }: { us
         <Paper elevation={3} square sx={{ position: 'fixed', inset: 'auto 0 0 0', zIndex: 1100, display: { md: 'none' }, pb: 'env(safe-area-inset-bottom)' }}>
           <BottomNavigation showLabels value={ruta} sx={{ height: 64 }}>
             {PAGINAS.filter((p) => p.abajo).map(({ ruta: r, nombre, Icono }) => (
-              <BottomNavigationAction key={r} component={Link} href={r} value={r} label={nombre} icon={<Icono />} sx={{ minWidth: 0, px: 0.5, '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': { fontSize: 12.5 } }} />
+              <BottomNavigationAction key={r} component={Link} href={r} value={r} label={nombre} icon={<Icono />} sx={{ minWidth: 0, px: 0, '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': { fontSize: 12 } }} />
             ))}
           </BottomNavigation>
         </Paper>

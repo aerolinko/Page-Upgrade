@@ -15,13 +15,13 @@ import { esES } from '@mui/x-date-pickers/locales';
 import { format, isValid } from 'date-fns';
 import { es } from 'date-fns/locale/es';
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  CAPACIDAD, dec, diaDelMes, DIAS, diaSemana, diasDelMes, diasEntre, fechaCorta, fechaLarga, mesLargo, metaDe, nf, nombreMes, PESOS, Resumen, sumarDias, sumarMeses, VENTA,
+  CAPACIDAD, dec, diaDelMes, DIAS, diaSemana, diasDelMes, diasEntre, fechaCorta, fechaLarga, metaDe, nf, nombreMes, PESOS, Resumen, sumarDias, VENTA,
   type DatosResumen, type FiltroPeso, type Peso,
 } from '../lib/dominio.ts';
-import { BarrasCompradores, BarrasCuentas, GraficaFlujo, GraficaMeta, GraficaSemanas, MapaHoras, pico } from './graficas';
-import { Cambio, Curva, FiltroBolsa, Opciones, SelectorMes, Tarjeta } from './piezas';
+import { GraficaFlujo, GraficaMeta, MapaHoras, pico } from './graficas';
+import { Curva, FiltroBolsa, Opciones, Tarjeta } from './piezas';
 import { TablaMovimientos } from './TablaMovimientos';
 
 const aFecha = (d: string): Date => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
@@ -29,7 +29,6 @@ const hora12 = (h: number): string => `${h % 12 || 12} ${h < 12 || h === 24 ? 'a
 
 export function PanelResumen({ datos }: { datos: DatosResumen }) {
   const r = useMemo(() => new Resumen(datos), [datos]), { hoy } = datos, actual = r.mesActual;
-  const [mes, setMes] = useState(actual), meses = useMemo(() => r.meses(), [r]);
 
   const meta = metaDe(datos.metas, actual, VENTA)?.meta ?? null, vendido = r.delMes('V', actual), cierre = r.proyeccion(), quedan = diasDelMes(actual) - diaDelMes(hoy);
   const dias = PESOS.map((p) => ({ p, d: r.diasDeHielo(p) }));
@@ -72,26 +71,6 @@ export function PanelResumen({ datos }: { datos: DatosResumen }) {
         <Grid size={{ xs: 12, lg: 4 }}><DiasDeHielo r={r} dias={dias} /></Grid>
         <Grid size={12}><Flujo r={r} /></Grid>
       </Grid>
-
-      <Box component="section" aria-labelledby="titulo-mes" sx={{ bgcolor: 'var(--fondo-mes)', borderRadius: '16px', p: { xs: 1.5, sm: 2.5 }, mx: { xs: -0.5, sm: 0 }, my: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box>
-            <Typography variant="h2" id="titulo-mes" aria-live="polite">Resultados de {mesLargo(mes)}</Typography>
-            <Typography color="text.secondary">Elige el mes que quieres ver. Cambian las tres gráficas de este recuadro.</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-            <SelectorMes mes={mes} meses={meses} alCambiar={setMes} />
-            {([['Este mes', actual], ['Mes pasado', sumarMeses(actual, -1)]] as const).filter(([, m]) => meses.includes(m)).map(([t, m]) => (
-              <Button key={t} variant={mes === m ? 'contained' : 'outlined'} aria-pressed={mes === m} onClick={() => setMes(m)} sx={mes === m ? undefined : { bgcolor: 'background.paper' }}>{t}</Button>
-            ))}
-          </Box>
-        </Box>
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, lg: 6 }}><Semanas r={r} mes={mes} /></Grid>
-          <Grid size={{ xs: 12, lg: 6 }}><Compradores r={r} mes={mes} /></Grid>
-          <Grid size={12}><Cuentas r={r} mes={mes} /></Grid>
-        </Grid>
-      </Box>
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 5 }}><HorasPico r={r} /></Grid>
@@ -168,41 +147,6 @@ function Flujo({ r }: { r: Resumen }) {
       </>}
       tabla={{ titulos: ['Desde', 'Producción', 'Ventas', 'Especiales', 'Existencia'], filas: tramos.map((t) => [fechaLarga(t.a), nf(t.entra), nf(t.ventas), nf(t.especiales), nf(t.existencia)]) }}>
       <GraficaFlujo tramos={tramos} />
-    </Tarjeta>
-  );
-}
-
-function Semanas({ r, mes }: { r: Resumen; mes: string }) {
-  const s = r.semanas(mes), previo = sumarMeses(mes, -1), esActual = mes === r.mesActual, total = r.delMes('V', mes), antes = r.delMes('V', previo, esActual ? diaDelMes(r.datos.hoy) : 31);
-  return (
-    <Tarjeta titulo={`Ventas por semana de ${nombreMes(mes)}`}
-      sub={<>{nf(total)} bolsas{antes > 0 && <>; {esActual && 'a esta fecha, '}{nombreMes(previo)} llevaba {nf(antes)} <Cambio ahora={total} antes={antes} /></>}</>}
-      tabla={{ titulos: ['Días', '3 kg', '6 kg', 'Total', 'Mes anterior'], filas: s.map((x) => [x.rango, nf(x.kg3), nf(x.kg6), nf(x.kg3 + x.kg6), nf(x.antes)]) }}>
-      <GraficaSemanas semanas={s} conAntes={s.some((x) => x.antes > 0)} />
-    </Tarjeta>
-  );
-}
-
-export function Compradores({ r, mes, selector }: { r: Resumen; mes: string; selector?: ReactNode }) {
-  const [peso, setPeso] = useState<FiltroPeso>('ambos'), [quien, setQuien] = useState<'todos' | 'particulares'>('todos');
-  const todos = r.compradores(mes, peso, true), filas = quien === 'todos' ? todos : todos.filter((d) => d.id !== 0);
-  const total = todos.reduce((s, d) => s + d.ahora, 0), dist = todos.reduce((s, d) => s + (d.id ? d.ahora : 0), 0);
-  return (
-    <Tarjeta titulo={quien === 'todos' ? `Los distribuidores mueven ${total ? Math.round((dist / total) * 100) : 0}\u00a0% de las ventas` : `Los distribuidores compraron ${nf(dist)} bolsas`}
-      sub={`${mesLargo(mes)}, bolsas${peso === 'ambos' ? '' : ` de ${peso} kg`} por comprador.`}
-      filtros={<>{selector}<FiltroBolsa valor={peso} alCambiar={setPeso} /><Opciones nombre="Compradores" valor={quien} lista={[['todos', 'Todos'], ['particulares', 'Particulares']]} alCambiar={setQuien} /></>}
-      tabla={{ titulos: ['Comprador', 'Este mes', 'Mes anterior'], filas: filas.map((d) => [d.nombre, nf(d.ahora), nf(d.antes)]) }}>
-      <BarrasCompradores filas={filas} />
-    </Tarjeta>
-  );
-}
-
-function Cuentas({ r, mes }: { r: Resumen; mes: string }) {
-  const c = r.cuentas(mes), cierre = mes === r.mesActual ? 'Hoy' : 'Cierre';
-  return (
-    <Tarjeta titulo="De dónde sale la existencia" sub={`${mesLargo(mes)}: lo que entró y lo que salió, en bolsas.`}
-      tabla={{ titulos: ['Concepto', 'Bolsas'], filas: [['Inicio del mes', nf(c.inicio)], ['Producción', nf(c.P)], ['Ventas', nf(-c.V)], ['Defectuosas', nf(-c.D)], ['Eventos y regalos', nf(-c.O)], [cierre, nf(c.cierre)]] }}>
-      <BarrasCuentas c={c} cierre={cierre} />
     </Tarjeta>
   );
 }

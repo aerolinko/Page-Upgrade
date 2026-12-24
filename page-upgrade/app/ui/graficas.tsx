@@ -1,14 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { DIAS, diaDelMes, diasDelMes, fechaLarga, nf, nombreMes, type Comprador, type Resumen, type Tramo } from '../lib/dominio.ts';
+import { DIAS, diaDelMes, diasDelMes, fechaLarga, nf, nombreMes, tope, type Comprador, type Resumen, type Tramo } from '../lib/dominio.ts';
 import { Grafica, Leyenda } from './piezas';
 
-/** Redondea hacia arriba a un número cómodo para el eje. */
-const tope = (x: number): number => {
-  const p = 10 ** Math.floor(Math.log10(Math.max(1, x))), k = x / p;
-  return ([1, 1.2, 1.5, 2, 3, 4, 5, 6, 8].find((n) => k <= n) ?? 10) * p;
-};
 const T = ({ x, y, a = 'start', k, children }: { x: number; y: number; a?: 'start' | 'middle' | 'end'; k?: boolean; children: ReactNode }) => <text x={x} y={y} textAnchor={a} className={k ? 'k' : undefined}>{children}</text>;
 
 function Columna({ x, y, w, h, color, abajo }: { x: number; y: number; w: number; h: number; color: string; abajo?: boolean }) {
@@ -46,6 +41,33 @@ export function GraficaMeta({ r, meta }: { r: Resumen; meta: number }) {
         </svg>
       );
     }}</Grafica>
+  );
+}
+
+/** Lo vendido hasta cada día, contra la meta y contra el mes anterior. */
+export function GraficaAcumulada({ mes, ahora, antes, previo, meta }: { mes: string; ahora: number[]; antes: number[] | null; previo: string | null; meta: number | null }) {
+  const t = ahora.length - 1, N = Math.max(diasDelMes(mes), antes ? antes.length - 1 : 0);
+  return (
+    <>
+      <Leyenda items={[['var(--venta)', nombreMes(mes)], ...(previo ? [['var(--suave)', `${nombreMes(previo)} (punteada)`] as const] : [])]} />
+      <Grafica alto={260}>{(w) => {
+        const l = 54, d = 10, H = 210, y0 = 22, mx = tope(Math.max(1, meta ?? 0, ahora[t], ...(antes ?? [])) * 1.02);
+        const x = (i: number) => l + (i / N) * (w - l - d), y = (v: number) => y0 + H - (v / mx) * H, curva = (c: number[]) => `M${c.map((v, i) => `${x(i)} ${y(v)}`).join('L')}`;
+        return (
+          <svg height={y0 + H + 26} role="img" aria-label="Ventas acumuladas del mes">
+            {[0, 0.5, 1].map((k) => <g key={k}><Eje x1={l} x2={w - d} y={y(mx * k)} base={!k} /><T x={l - 7} y={y(mx * k) + 4} a="end">{nf(mx * k)}</T></g>)}
+            <path fill="var(--venta)" opacity={0.12} d={`${curva(ahora)}L${x(t)} ${y(0)}L${x(0)} ${y(0)}z`} />
+            {meta !== null && <><path stroke="var(--suave)" strokeWidth={1.5} strokeDasharray="6 4" d={`M${l} ${y(meta)}H${w - d}`} /><T x={l + 6} y={y(meta) - 8} k>Meta {nf(meta)}</T></>}
+            {antes && <path fill="none" stroke="var(--suave)" strokeWidth={2} strokeDasharray="4 4" strokeLinejoin="round" d={curva(antes)} />}
+            <path fill="none" stroke="var(--venta)" strokeWidth={2.5} strokeLinejoin="round" d={curva(ahora)} />
+            <circle cx={x(t)} cy={y(ahora[t])} r={5} fill="var(--venta)" stroke="var(--tarjeta)" strokeWidth={2} />
+            {[1, 8, 15, 22, 30].filter((i) => i <= N).map((i) => <T key={i} x={x(i)} y={y0 + H + 20} a="middle">{i}</T>)}
+            {Array.from({ length: N }, (_, i) => i + 1).map((i) => <rect key={i} className="zona" x={x(i - 1)} y={y0} width={(w - l - d) / N} height={H}
+              data-detalle={[`Día ${i}`, i <= t ? `${nombreMes(mes)}: ${nf(ahora[i])}` : '', previo && antes && i < antes.length ? `${nombreMes(previo)}: ${nf(antes[i])}` : ''].filter(Boolean).join('\n')} />)}
+          </svg>
+        );
+      }}</Grafica>
+    </>
   );
 }
 
@@ -110,7 +132,7 @@ export function GraficaSemanas({ semanas, conAntes }: { semanas: ReturnType<Resu
   );
 }
 
-export function BarrasCompradores({ filas }: { filas: Comprador[] }) {
+export function BarrasCompradores({ filas, enCurso }: { filas: Comprador[]; enCurso: boolean }) {
   const mx = Math.max(1, ...filas.map((d) => Math.max(d.ahora, d.antes)));
   if (!filas.length) return <p>No hay ventas en este mes.</p>;
   return (
@@ -123,7 +145,7 @@ export function BarrasCompradores({ filas }: { filas: Comprador[] }) {
           </span>,
           <b key={`v${d.id}`}>{nf(d.ahora)}</b>,
         ])}</div>
-        <div style={{ marginTop: 14 }}><Leyenda items={[...(filas.some((d) => d.id === 0) ? [['var(--prod)', 'Tienda'] as const] : []), ['var(--venta)', 'Distribuidores'], ['var(--tinta)', 'Mismos días del mes anterior (línea)']]} /></div>
+        <div style={{ marginTop: 14 }}><Leyenda items={[...(filas.some((d) => d.id === 0) ? [['var(--prod)', 'Tienda'] as const] : []), ['var(--venta)', 'Distribuidores'], ['var(--tinta)', `${enCurso ? 'Mismos días del mes' : 'Mes'} anterior (línea)`]]} /></div>
       </>
     )}</Grafica>
   );

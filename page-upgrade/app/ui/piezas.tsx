@@ -95,7 +95,7 @@ export function Grafica({ alto, children }: { alto?: number; children: (ancho: n
   };
   return (
     <div ref={caja} className="graf" style={{ minHeight: alto }} onPointerMove={mover} onPointerDown={mover} onPointerCancel={() => setPunto(null)} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPunto(null); }}>
-      {ancho > 0 && children(ancho)}
+      {ancho > 120 && children(ancho)}
       {punto && <><div className={punto.franja ? 'marca franja' : 'marca'} style={punto.marca} /><Globo punto={punto} /></>}
     </div>
   );

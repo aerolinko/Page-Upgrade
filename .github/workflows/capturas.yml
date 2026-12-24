@@ -5,7 +5,7 @@ on:
   push:
     paths: ['page-upgrade/tests/capturas.mjs', '.github/workflows/capturas.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   capturas:
     runs-on: ubuntu-latest
@@ -29,6 +29,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm install --no-save playwright-core@1 sharp
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq poppler-utils
       - run: npm run build
       - run: |
           npx next start > servidor.log 2>&1 &
@@ -40,3 +41,8 @@ jobs:
         with:
           name: capturas
           path: page-upgrade/capturas
+      - if: always()
+        run: |
+          git config user.name capturas && git config user.email capturas@users.noreply.github.com
+          git checkout --orphan salida && git rm -rfq --cached . && git add -f capturas && git commit -qm capturas
+          git push -f origin HEAD:refs/capturas/ultima

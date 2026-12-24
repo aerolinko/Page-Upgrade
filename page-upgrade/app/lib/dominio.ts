@@ -62,6 +62,7 @@ export const MESES_NOMBRE: readonly string[] = MESES;
 export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 export const nombreMes = (mes: string): string => MESES[+mes.slice(5, 7) - 1];
 export const mesLargo = (mes: string): string => `${nombreMes(mes)} ${mes.slice(0, 4)}`;
+export const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const fechaCorta = (d: string): string => `${diaDelMes(d)} ${nombreMes(d).slice(0, 3)}`;
 export const fechaLarga = (d: string): string => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
@@ -92,6 +93,11 @@ export function horaDelDia(hora: string): number | null {
 
 // ---------- texto ----------
 export const nf = (n: number): string => (Math.round(n) < 0 ? '−' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, '.');
+/** Redondea hacia arriba a un número cómodo para el eje de una gráfica. */
+export const tope = (x: number): number => {
+  const p = 10 ** Math.floor(Math.log10(Math.max(1, x))), k = x / p;
+  return ([1, 1.2, 1.5, 2, 3, 4, 5, 6, 8].find((n) => k <= n) ?? 10) * p;
+};
 export const dec = (n: number): string => n.toFixed(1).replace('.', ',');
 
 export function claseDe(tipo: string): Clase {
@@ -170,6 +176,13 @@ export class Resumen {
 
   delMes(clase: Clase, mes: string, hasta = 31): number {
     return this.total(clase, `${mes}-01`, `${mes}-${String(hasta).padStart(2, '0')}`);
+  }
+
+  /** Lo vendido cada día del mes. En el mes en curso llega hasta hoy. */
+  ventasPorDia(mes: string): number[] {
+    const r = Array<number>(mes === this.mesActual ? diaDelMes(this.datos.hoy) : diasDelMes(mes)).fill(0);
+    for (const f of this.datos.filas) if (f.t === 'V' && mesDe(f.d) === mes && diaDelMes(f.d) <= r.length) r[diaDelMes(f.d) - 1] += f.q;
+    return r;
   }
 
   /** Bolsas que salen por día: promedio de los últimos 14 días completos. */

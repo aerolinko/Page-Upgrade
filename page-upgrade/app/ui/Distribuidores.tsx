@@ -20,8 +20,8 @@ import { diaDelMes, esFecha, fechaLarga, mesDe, nf, nombreMes, Resumen, sumarDia
 import { useSesion } from './Armazon';
 import { enviar } from './enviar';
 import { IconoMas } from './iconos';
-import { Compradores } from './PanelResumen';
 import { Cambio, Curva, SelectorMes } from './piezas';
+import { Compradores } from './tarjetasMes';
 
 const VACIO = { cedula: '', nombre1: '', nombre2: '', apellido1: '', apellido2: '', telefono: '' };
 

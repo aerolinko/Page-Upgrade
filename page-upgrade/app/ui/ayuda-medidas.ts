@@ -23,4 +23,8 @@ export const MEDIDAS = {
   'metas-mes': [368, 384],
   'metas-historial': [368, 252],
   'metas-definir': [336, 224],
+  'reportes-anio': [400, 700],
+  'reportes-mes': [400, 700],
+  'reportes-compradores': [400, 700],
+  'reportes-pdf': [400, 700],
 } as const;
