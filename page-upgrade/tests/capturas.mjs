@@ -79,6 +79,8 @@ async function retratar(modo) {
   await pg.click('button[type=submit]'); await pg.waitForURL('**/resumen');
 
   await ir('/resumen');
+  const letras = await pg.evaluate(() => [...document.fonts].filter((x) => x.status === 'loaded').length);
+  if (letras < 2) console.log('FALTÓ', modo, 'una de las letras');
   await intentar('resumen-inventario', () => tarjeta(/^Inventario$/).screenshot());
   await intentar('resumen-meta', () => tarjeta(/meta/).screenshot());
   await intentar('resumen-dias', () => tarjeta(/agotarse/).screenshot());
