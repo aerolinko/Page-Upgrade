@@ -40,7 +40,7 @@ export function Reportes({ datos, pedido }: { datos: DatosResumen; pedido: strin
 function Mes({ m, mx, pico }: { m: TarjetaMes; mx: number; pico: number }) {
   return (
     <Card>
-      <CardActionArea component={Link} href={`/reportes/${m.mes}`} sx={{ p: 2, height: '100%', display: 'grid', gap: 0.75, alignContent: 'start' }}>
+      <CardActionArea component={Link} href={`/reportes/${m.mes}`} sx={{ p: 2, height: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', justifyContent: 'stretch', justifyItems: 'stretch', gap: 0.75, alignContent: 'start' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 24 }}>
           <Typography variant="h3" component="h2">{mayuscula(nombreMes(m.mes))}</Typography>
           {m.estado && <Chip size="small" variant="outlined" color={COLOR[m.estado]} label={m.estado} />}

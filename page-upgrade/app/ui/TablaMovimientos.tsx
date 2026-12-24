@@ -32,7 +32,7 @@ export function TablaMovimientos({ filas, acciones, detalle }: { filas: Movimien
   return (
     <>
       <TableContainer sx={{ display: { xs: 'none', sm: 'block' } }}>
-        <Table>
+        <Table sx={detalle ? undefined : { '& .MuiTableCell-root': { px: 1 } }}>
           <TableHead><TableRow>
             <TableCell>Fecha</TableCell><TableCell>Hora</TableCell><TableCell>Tipo</TableCell><TableCell align="right">Cantidad</TableCell><TableCell>Bolsa</TableCell><TableCell>Comprador</TableCell>
             {detalle && <TableCell />}
