@@ -158,6 +158,8 @@ async function retratar(modo) {
     if (r === 'ayuda') { const temas = pg.getByRole('group', { name: 'Secciones de la ayuda' }).getByRole('button'); const n = await temas.count(); for (let i = 0; i < n; i++) { await temas.nth(i).click(); await pg.evaluate(async () => { const l = [...document.querySelectorAll('main img')]; l.forEach((x) => { x.loading = 'eager'; }); await Promise.all(l.map((x) => x.decode().catch(() => undefined))); }); const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (sobra > 0) console.log('SE SALE', w, r, i, sobra); await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r}${i}-${modo}.webp`); } if (n) continue; }
     const sobra = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (sobra > 0) console.log('SE SALE', w, r, sobra);
+    const cortadas = await pg.evaluate(() => [...document.querySelectorAll('.MuiTableContainer-root')].filter((x) => x.scrollWidth > x.clientWidth + 1).length);
+    if (cortadas) console.log('SE SALE una tabla', w, r);
     await sharp(await pg.screenshot({ fullPage: true })).webp({ quality: 70 }).toFile(`${SALIDA}/revision/${w}-${r.replace('/', '_')}-${modo}.webp`);
   }
   await nav.close();
