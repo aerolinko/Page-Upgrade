@@ -36,7 +36,7 @@ const TEMAS: { nombre: string; titulo: string; intro?: string; puntos: Punto[] }
   { nombre: 'Reportes', titulo: '¿Cómo funcionan los reportes?', intro: 'Aquí están los meses anteriores y el mes en curso.', puntos: [
     ['reportes-anio', 'Ver los meses de un año', 'Cada tarjeta es un mes: lo que se vendió, su meta (la raya) y si se logró. Abajo está lo vendido cada día. Toca una para abrir su reporte.'],
     ['reportes-mes', 'El reporte de un mes', 'Muestra cómo cerró el mes y lo compara con el anterior. Si el mes está en curso, se compara hasta la misma fecha. Cambia de mes con las listas o las flechas.'],
-    ['reportes-compradores', 'Ventas por comprador', 'Lo que compró cada distribuidor y lo que vendió la tienda. Con “Particulares” quedan solo los distribuidores. La raya negra marca el mes anterior.'],
+    ['reportes-compradores', 'Ventas por comprador', 'Lo que compró cada distribuidor y lo que vendió la tienda. Con “Particulares” quedan solo los distribuidores. La raya marca el mes anterior.'],
     ['reportes-pdf', 'Descargar en PDF', 'Toca “Descargar PDF” para guardar el reporte en una hoja tamaño carta, lista para enviar o imprimir.'],
   ] },
   { nombre: 'Distribuidores', titulo: '¿Cómo funcionan los distribuidores?', intro: 'En el teléfono, esta sección está en el menú de arriba a la izquierda.', puntos: [
