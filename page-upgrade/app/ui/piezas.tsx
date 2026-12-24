@@ -16,7 +16,7 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { MESES_NOMBRE, type FiltroPeso } from '../lib/dominio.ts';
 import { IconoBaja, IconoDerecha, IconoIzquierda, IconoSube, IconoTabla } from './iconos';
 
@@ -49,10 +49,28 @@ export function Tarjeta({ titulo, sub, filtros, tabla, children }: { titulo: str
 }
 
 /** Mide el espacio disponible y muestra el detalle de lo que se toca. */
+interface Punto { t: string; x: number; y: number; dedo: boolean; franja: boolean; marca: { left: number; top: number; width: number; height: number } }
+
+/** Con el ratón va debajo del puntero. Con el dedo va arriba, donde la mano no lo tapa. */
+function Globo({ punto: { t, x, y, dedo } }: { punto: Punto }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight, W = document.documentElement.clientWidth, H = window.innerHeight, M = 8;
+    let izq = dedo ? x - w / 2 : x + 14, arriba = dedo ? y - h - 36 : y + 18;
+    if (!dedo && arriba + h > H - M) arriba = y - h - 14;
+    if (arriba < M) { arriba = M; if (dedo) izq = x > W / 2 ? x - w - 36 : x + 36; } // sin espacio arriba: al lado del dedo
+    el.style.left = `${Math.max(M, Math.min(izq, W - w - M))}px`;
+    el.style.top = `${arriba}px`;
+  }, [t, x, y, dedo]);
+  return <div ref={ref} className="globo">{t}</div>;
+}
+
 export function Grafica({ alto, children }: { alto?: number; children: (ancho: number) => ReactNode }) {
   const caja = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
-  const [globo, setGlobo] = useState<{ t: string; x: number; y: number } | null>(null);
+  const [punto, setPunto] = useState<Punto | null>(null), visible = punto !== null;
   useEffect(() => {
     const el = caja.current;
     if (!el) return;
@@ -60,14 +78,25 @@ export function Grafica({ alto, children }: { alto?: number; children: (ancho: n
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Con el dedo, el globo se queda al soltar. Se quita al tocar fuera o al mover la página.
+  useEffect(() => {
+    if (!visible) return;
+    const quitar = () => setPunto(null), fuera = (e: Event) => { if (!(e.target instanceof Node && caja.current?.contains(e.target))) quitar(); };
+    window.addEventListener('scroll', quitar, { capture: true, passive: true });
+    document.addEventListener('pointerdown', fuera);
+    return () => { window.removeEventListener('scroll', quitar, { capture: true }); document.removeEventListener('pointerdown', fuera); };
+  }, [visible]);
   const mover = (e: PointerEvent) => {
-    const t = e.target instanceof Element ? e.target.closest('[data-detalle]')?.getAttribute('data-detalle') : null;
-    setGlobo(t ? { t, x: Math.min(e.clientX + 14, window.innerWidth - 200), y: e.clientY + 18 } : null);
+    // Al deslizar el dedo, e.target sigue siendo donde empezó: hay que buscar lo que está debajo ahora.
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-detalle]'), base = caja.current;
+    if (!el || !base?.contains(el)) { if (e.pointerType === 'mouse' || e.type === 'pointerdown') setPunto(null); return; }
+    const a = el.getBoundingClientRect(), b = base.getBoundingClientRect();
+    setPunto({ t: el.getAttribute('data-detalle') ?? '', x: e.clientX, y: e.clientY, dedo: e.pointerType !== 'mouse', franja: el.classList.contains('zona'), marca: { left: a.left - b.left, top: a.top - b.top, width: a.width, height: a.height } });
   };
   return (
-    <div ref={caja} className="graf" style={{ minHeight: alto }} onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setGlobo(null)}>
+    <div ref={caja} className="graf" style={{ minHeight: alto }} onPointerMove={mover} onPointerDown={mover} onPointerCancel={() => setPunto(null)} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPunto(null); }}>
       {ancho > 0 && children(ancho)}
-      {globo && <div className="globo" style={{ left: Math.max(8, globo.x), top: globo.y }}>{globo.t}</div>}
+      {punto && <><div className={punto.franja ? 'marca franja' : 'marca'} style={punto.marca} /><Globo punto={punto} /></>}
     </div>
   );
 }

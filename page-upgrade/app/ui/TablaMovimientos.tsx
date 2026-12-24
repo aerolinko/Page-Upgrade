@@ -23,7 +23,7 @@ export interface Acciones { corregir: (m: Movimiento) => void; anular: (m: Movim
 export function TablaMovimientos({ filas, acciones, detalle }: { filas: Movimiento[]; acciones?: Acciones; detalle?: boolean }) {
   if (!filas.length) return <Typography sx={{ py: 3 }}>Ningún movimiento coincide con estos filtros.</Typography>;
   const botones = (m: Movimiento) => m.anulado
-    ? <Tooltip title={m.anulado} enterTouchDelay={0}><Chip size="small" icon={<IconoAnular />} label="Anulado" /></Tooltip>
+    ? <Tooltip title={m.anulado} enterTouchDelay={0} placement="top"><Chip size="small" icon={<IconoAnular />} label="Anulado" /></Tooltip>
     : acciones && <Box sx={{ whiteSpace: 'nowrap' }}>
         <IconButton aria-label="Corregir movimiento" onClick={() => acciones.corregir(m)}><IconoEditar /></IconButton>
         <IconButton aria-label="Anular movimiento" onClick={() => acciones.anular(m)}><IconoAnular /></IconButton>

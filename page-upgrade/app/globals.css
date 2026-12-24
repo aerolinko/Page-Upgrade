@@ -8,12 +8,14 @@
   :root { --prod: #4c66d6; --venta: #20a9d8; --especial: #efb044; --barra: #0a1020; --barra-activa: #1f2c5a; --tarjeta: #121a30; --rejilla: #222c4a; --suave: #a9b2ce; --tinta: #e8ecfa; --fondo-mes: #1c2850; --fondo-resumen: #0f1730; --elegido: #4c66d6; --borde-sigue: #aebcf5; }
 }
 body { overflow-x: clip; }
-.graf { position: relative; }
+.graf { position: relative; touch-action: pan-y pinch-zoom; }
+@media (pointer: coarse) { .graf { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 .graf > svg { display: block; width: 100%; overflow: visible; }
 .graf text { font: 13px var(--fuente-texto), Roboto, sans-serif; fill: var(--suave); }
 .graf text.k { fill: var(--tinta); font-weight: 600; paint-order: stroke; stroke: var(--tarjeta); stroke-width: 4px; stroke-linejoin: round; }
 .graf rect.zona { fill: transparent; }
-.graf rect.zona:hover { fill: color-mix(in srgb, var(--tinta) 7%, transparent); }
+.marca { position: absolute; pointer-events: none; border-radius: 4px; outline: 2px solid var(--tinta); }
+.marca.franja { border-radius: 0; outline: 0; background: color-mix(in srgb, var(--tinta) 9%, transparent); }
 .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--suave); margin-bottom: 10px; }
 .leyenda i, .punto { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .barras { display: grid; grid-template-columns: minmax(92px, 150px) minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; font-size: 14.5px; }
@@ -21,5 +23,5 @@ body { overflow-x: clip; }
 .barras .pista i { position: absolute; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
 .barras .pista u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--tinta); }
 .barras b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-.globo { position: fixed; z-index: 2000; pointer-events: none; background: #141b33; color: #fff; font-size: 13.5px; line-height: 1.45; padding: 7px 11px; border-radius: 8px; white-space: pre-line; max-width: 240px; border: 1px solid #ffffff2e; }
+.globo { position: fixed; left: 0; top: 0; width: max-content; z-index: 2000; pointer-events: none; background: #141b33; color: #fff; font-size: 13.5px; line-height: 1.45; padding: 7px 11px; border-radius: 8px; white-space: pre-line; max-width: 240px; border: 1px solid #ffffff2e; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

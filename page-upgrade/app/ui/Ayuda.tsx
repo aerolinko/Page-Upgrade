@@ -21,7 +21,7 @@ const TEMAS: { nombre: string; titulo: string; intro?: string; puntos: Punto[] }
     ['resumen-mes', 'Resultados de un mes', 'En el recuadro azul eliges el mes y el año, o tocas “Mes pasado”. Cambian las gráficas de ese recuadro: ventas por semana, compradores y de dónde sale la existencia.'],
     ['resumen-compradores', 'Ventas por comprador', 'Compara lo que compró cada distribuidor y lo que vendió la tienda. Con “Particulares” quedan solo los distribuidores. La raya negra marca el mes anterior.'],
     ['resumen-horas', 'Horas de más venta', 'Mientras más oscuro el cuadro, más se vende ese día a esa hora. Es el promedio de las últimas 12 semanas.'],
-    ['resumen-tabla', 'Ver los números', 'El botón con rayas de cada gráfica muestra los mismos datos en una tabla. Tócalo otra vez para volver a la gráfica.'],
+    ['resumen-tabla', 'Ver los números', 'El botón con rayas de cada gráfica muestra los mismos datos en una tabla. Tócalo otra vez para volver a la gráfica. También puedes tocar la gráfica o deslizar el dedo de lado para ver los números de cada punto.'],
   ] },
   { nombre: 'Registrar', titulo: '¿Cómo se registra un movimiento?', intro: 'Todo se registra en una sola pantalla: producción, ventas y casos especiales.', puntos: [
     ['registrar-vacio', 'Llenar el formulario', 'Nada viene elegido. Escoge el tipo de movimiento, el tamaño de bolsa y la cantidad. La parte que sigue tiene el borde azul, y “Antes de guardar” dice qué falta.'],
